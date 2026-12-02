@@ -727,6 +727,9 @@ function evPt(e){const r=cv.getBoundingClientRect(),v=view(),sx=e.clientX-r.left
 function hitTest(p){const a=cur().layers;for(let i=a.length-1;i>=0;i--){const l=a[i];if(l.hidden)continue;
   const dx=p.x-l.x,dy=p.y-l.y,c=Math.cos(rad(-l.rot)),s=Math.sin(rad(-l.rot)),lx=(dx*c-dy*s)/l.scale,ly=(dx*s+dy*c)/SY(l);
   if(Math.abs(lx)<=l.w/2&&Math.abs(ly)<=l.h/2)return l}return null}
+// 크기 조절 커서: 모서리마다 대각선 방향이 다르다(왼쪽 위·오른쪽 아래 ↘, 오른쪽 위·왼쪽 아래 ↗). 상자가 길쭉해도, 돌려도 맞게 나온다
+function sizeCur(l,h){const [sx,sy]=(h.t==='edge'?[[0,-1],[1,0],[0,1],[-1,0]]:[[-1,-1],[1,-1],[1,1],[-1,1]])[h.i];
+  const d=((Math.atan2(sy,sx)*180/Math.PI+l.rot)%180+180)%180;return d<22.5||d>=157.5?'ew-resize':d<67.5?'nwse-resize':d<112.5?'ns-resize':'nesw-resize'}
 function hitHandle(l,p){const h=handles(l,p.v),near=(q,r)=>Math.hypot(q.x-p.sx,q.y-p.sy)<=r;
   let i=h.cs.findIndex(q=>near(q,HR));if(i>=0)return{t:'corner',i};
   if(cropMode||!LOCK(l)){i=h.es.findIndex(q=>near(q,HR));if(i>=0)return{t:'edge',i}}
@@ -749,7 +752,7 @@ cv.addEventListener('pointermove',e=>{
   if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch){const s=sel();if(s&&pts.size===2){s.scale=Math.max(.01,pinch.s0*pinchDist()/pinch.d0);syncProps();render()}return}
   const p=evPt(e);
-  if(!drag){if(preview)return;const l=sel(),h=l?hitHandle(l,p):null;cv.style.cursor=!h?(hitTest(p)?'move':'default'):h.t==='rot'?rotCur(h.a):h.t==='edge'?(h.i%2?'ew-resize':'ns-resize'):'nwse-resize';return}
+  if(!drag){if(preview)return;const l=sel(),h=l?hitHandle(l,p):null;cv.style.cursor=!h?(hitTest(p)?'move':'default'):h.t==='rot'?rotCur(h.a):sizeCur(l,h);return}
   const l=sel();if(!l)return;drag.moved=true;const {W,H}=D();
   if(drag.mode==='move'){l.x=drag.x+p.x-drag.px;l.y=drag.y+p.y-drag.py;snapV=snapH=false;
     if(!e.altKey){const t=6/p.v.k;if(Math.abs(l.x-W/2)<t){l.x=W/2;snapV=true}if(Math.abs(l.y-H/2)<t){l.y=H/2;snapH=true}}}
