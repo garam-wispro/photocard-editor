@@ -6,7 +6,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>네컷 키링 에디터</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('pc_theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700&family=Nanum+Gothic:wght@700&family=Nanum+Pen+Script&family=Jua&family=Noto+Emoji&display=swap">
 <style>
+/* 인쇄용 글씨체(웹폰트) */
+@font-face{font-family:'Cafe24 Dongdong';src:url('https://cdn.jsdelivr.net/gh/fonts-archive/Cafe24Dongdong/Cafe24Dongdong.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Cafe24 Ssurround';src:url('https://cdn.jsdelivr.net/gh/fonts-archive/Cafe24Ssurround/Cafe24Ssurround.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Hakgyoansim Bombanghak';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2307-2@1.0/HakgyoansimBombanghakR.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Ttangs Budaejjigae';src:url('https://cdn.jsdelivr.net/gh/fonts-archive/TtangsBudaeJjigae/TtangsBudaeJjigae-Medium.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Cafe24 Decoshadow';src:url('https://cdn.jsdelivr.net/gh/fonts-archive/Cafe24Decoshadow/Cafe24Decoshadow.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Chosun Sm';src:url('https://cdn.jsdelivr.net/gh/fonts-archive/ChosunSm/ChosunSm.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Pretendard';src:url('https://cdn.jsdelivr.net/gh/fonts-archive/Pretendard/Pretendard-SemiBold.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Paperlogy';src:url('https://cdn.jsdelivr.net/gh/fonts-archive/Paperlogy/Paperlogy-6SemiBold.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Gmarket Sans';src:url('https://cdn.jsdelivr.net/gh/fonts-archive/GmarketSans/GmarketSansMedium.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'NanumSquare Neo';src:url('https://cdn.jsdelivr.net/gh/fonts-archive/NanumSquareNeo/NanumSquareNeoB.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Moneygraphy Rounded';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2411-2@1.0/Moneygraphy-Rounded.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Jalnan';src:url('https://cdn.jsdelivr.net/gh/fonts-archive/Jalnan/Jalnan.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'MaruBuri';src:url('https://cdn.jsdelivr.net/gh/fonts-archive/MaruBuri/MaruBuri-SemiBold.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Kyobo Handwriting 2024';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2507-1@1.0/KyoboHandwriting2024psw.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Kyobo Handwriting 2020';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2112@1.0/KyoboHandwriting2020A.woff') format('woff');font-display:swap}
+@font-face{font-family:'Ownglyph ParkDaHyun';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2411-3@1.0/Ownglyph_ParkDaHyun.woff2') format('woff2');font-display:swap}
 /* 블랙 모드(기본 변수) */
 :root{color-scheme:dark;--bg:#15161a;--panel:#1e2026;--line:#30333c;--fg:#e8e9ee;--mut:#9a9eab;--acc:#ff4d8d;--acc2:#3ec5ff;--in:#282b33;--card:#2b2e38;--chip:rgba(255,77,141,.24);
   --stage1:#2a2c35;--stage2:#15161a;--hovb:#555a68;--hov:#30343e;--selbg:#3a2530;
@@ -182,12 +202,30 @@ button{touch-action:manipulation}
 }
 .brandTag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:0;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:1px 8px;margin-right:8px;vertical-align:2px}
 .copyR{color:var(--mut);font-size:11px;white-space:nowrap}
-#backTextBox[hidden],#goBack[hidden]{display:none}
-#left #goBack{margin:0 0 22px;padding:12px 10px;font-size:14px;border-radius:12px}
-#backTextBox{margin:0 0 22px}
-#backTextBox textarea{width:100%;background:var(--in);border:1px solid var(--line);border-radius:6px;padding:8px 9px;color:var(--fg);font:inherit;font-size:14px;line-height:1.6;resize:none;margin-bottom:6px}
+#left #addText{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 10px;font-size:14px;border-radius:12px;margin:0 0 22px}
+/* 글씨 고르기(볼펜 에디터와 같은 구성) */
+#tText{width:100%;background:var(--in);border:1px solid var(--line);border-radius:6px;padding:8px 9px;color:var(--fg);font:14px/1.6 "Noto Sans KR","Malgun Gothic","Noto Emoji",sans-serif;resize:none;margin-bottom:8px}
+#tSize{width:100%;padding:0;accent-color:var(--acc)}
+#props h2 em{font-style:normal;letter-spacing:0;color:var(--fg);font-size:12px;margin-left:7px}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin-bottom:12px}
+.sw button{aspect-ratio:1;padding:0;min-height:0;border:1px solid var(--hovb);border-radius:50%;box-shadow:inset 0 -3px 5px rgba(0,0,0,.13)}
+.sw button:hover{border-color:var(--fg)}
+.sw button.on{outline:2.5px solid var(--acc);outline-offset:2px;border-color:var(--panel)}
+.sw.sq{grid-template-columns:repeat(10,1fr);gap:4px;margin-bottom:0}
+.sw.sq button{border-radius:5px;box-shadow:none}
+.h2row{display:flex;align-items:center}
+.seg.mini{margin-left:auto}
+.seg.mini button{padding:2px 7px!important;font-size:10.5px;letter-spacing:0;font-weight:500;min-height:0}
+#stkTabs{display:flex;margin-bottom:3px}
+#stkTabs button{flex:1;padding:4px 0!important;font-size:11px;min-height:0}
+.stk{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;align-content:start;min-height:75px}
+.stk button{aspect-ratio:1;padding:0;min-height:0;border:none;background:transparent;border-radius:5px;font:400 15px/1 "Noto Emoji",sans-serif;display:flex;align-items:center;justify-content:center}
+.stk button:hover{background:var(--hov)}
+.fonts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.fgrp{font-size:11px;color:var(--mut);margin:7px 0 4px}
+.fonts button{padding:6px 2px;font-size:13px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
 .pvSides canvas{box-shadow:none!important;border-radius:0!important}
-@media (max-width:820px){#backTextBox textarea{font-size:16px}}
+@media (max-width:820px){#tText{font-size:16px}}
 </style>
 </head>
 <body>
@@ -222,8 +260,7 @@ const BRAND_OK=location.protocol==='file:'||brandHostOk(location.hostname);
   <small id="fileTypes">JPG · PNG · WEBP · GIF · BMP 파일 가능</small>
   <input type="file" id="fileCards" accept="image/*" multiple hidden>
   <label class="c backOpt" style="margin-bottom:12px"><input type="checkbox" id="commonBack">모든 키링이 같은 뒷면 사용</label>
-  <button class="full" id="goBack">✏ 뒷면에 글 적기</button>
-  <div id="backTextBox" hidden><h2>뒷면 문구</h2><textarea id="backText" rows="3" maxlength="90" placeholder="예) JIHO ♥ SEOYEON&#10;2026.12.24"></textarea><small>최대 3줄 · 뒷면 가운데에 인쇄됩니다. 사진을 넣어도 됩니다.</small></div>
+  <button class="full" id="addText">✏ 글씨 추가</button>
   <button class="pri full" id="pvBtn">🔍 전체 미리보기</button>
 
   <div id="saveBox">
@@ -253,9 +290,9 @@ const BRAND_OK=location.protocol==='file:'||brandHostOk(location.hostname);
 </section>
 
 <aside id="right">
-  <h2>선택한 이미지</h2>
+  <h2>선택한 항목</h2>
   <div id="props"></div>
-  <h2>이 면의 이미지</h2>
+  <h2>이 면의 항목</h2>
   <div id="layers"></div>
 </aside>
 </main>
@@ -305,9 +342,9 @@ if(!BRAND_OK){document.body.innerHTML='<div style="padding:48px 20px;text-align:
     const q=new URLSearchParams(location.search);q.set('v',lm);location.replace(location.pathname+'?'+q)}).catch(()=>{})})();
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),props=$('#props'),layersEl=$('#layers'),thumbsEl=$('#thumbs');
-const SPEC={L:105,S:35,FL:105,FS:35,radius:3.5}; // 화면 배율의 기준(큰 키링). 실제 크기는 SIZES. radius=인쇄 모서리(외곽 R5에서 여백 1.5를 뺀 값)
+const SPEC={L:105,S:35,FL:105,FS:35,radius:0}; // 화면 배율의 기준(큰 키링). 실제 크기는 SIZES. radius=인쇄 모서리(둥글림 없음)
 const SIZES={portrait:{w:25,h:75},landscape:{w:35,h:105}}; // 인쇄 영역(mm). 내부 이름 portrait=작게, landscape=크게
-const ACR={m:1.5,r:5,tabR:4.5,tabUp:1,hole:1.5}; // 아크릴 외곽: 인쇄 둘레 투명 여백·모서리·고리 귀 반지름·귀 중심 높이·구멍 반지름(mm)
+const ACR={m:1.5,r:0,tabR:4.5,tabUp:1,hole:1.5}; // 아크릴 외곽: 인쇄 둘레 투명 여백·모서리·고리 귀 반지름·귀 중심 높이·구멍 반지름(mm)
 const BL=(SPEC.FL-SPEC.L)/2,BS=(SPEC.FS-SPEC.S)/2; // 재단선 바깥 여유: 긴 변 방향 0.5, 짧은 변 방향 0.45
 const KO={portrait:'25×75mm',landscape:'35×105mm'};
 const START_O=/^(l|35)/i.test(new URLSearchParams(location.search).get('size')||'')?'landscape':'portrait'; // 안내 링크의 ?size=l 이면 큰 키링으로 시작
@@ -326,6 +363,101 @@ function rotCur(a){const g=Math.round(a*180/Math.PI/5)*5;if(rotCurs[g])return ro
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g transform="rotate('+g+' 16 16)" stroke-linejoin="round" stroke-linecap="round"><path d="'+arc+'" fill="none" stroke="#fff" stroke-width="4.5"/><path d="'+hd+'" fill="#fff" stroke="#fff" stroke-width="3"/><path d="'+arc+'" fill="none" stroke="'+SELC+'" stroke-width="2"/><path d="'+hd+'" fill="'+SELC+'"/></g></svg>';
   return rotCurs[g]='url("data:image/svg+xml,'+encodeURIComponent(svg)+'") 16 16,grab'}
 const MAXPX=COARSE?2600:4000; // 보관하는 이미지의 긴 변 최대 픽셀(600dpi 인쇄에 필요한 2043px보다 충분히 큼)
+/* ---------- 글씨: 글씨체·색·스티커 구성은 볼펜 에디터와 같다 ---------- */
+const WHITE='#fffffa'; // 완전한 흰색은 쓰지 않는다. 화이트 = 옐로우 2% (C0 M0 Y2 K0)
+const HUES=[
+  {ko:'그레이',c:['#111111','#4a4a4a','#8a8a8a','#c4c4c4',WHITE],names:['블랙','차콜','그레이','라이트그레이','화이트']},
+  {ko:'레드',c:['#7f1d1d','#c81e1e','#ef4444','#f87171','#fecaca']},
+  {ko:'핑크',c:['#9d174d','#db2777','#f472b6','#f9a8d4','#fce7f3']},
+  {ko:'오렌지',c:['#9a3412','#ea580c','#fb923c','#fdba74','#ffedd5']},
+  {ko:'옐로우',c:['#a16207','#eab308','#facc15','#fde047','#fef9c3']},
+  {ko:'그린',c:['#14532d','#16a34a','#4ade80','#86efac','#dcfce7']},
+  {ko:'민트',c:['#134e4a','#0d9488','#2dd4bf','#5eead4','#ccfbf1']},
+  {ko:'블루',c:['#1e3a8a','#2563eb','#60a5fa','#93c5fd','#dbeafe']},
+  {ko:'퍼플',c:['#4c1d95','#7c3aed','#a78bfa','#c4b5fd','#ede9fe']},
+  {ko:'브라운',c:['#5b3a1e','#8b5a2b','#b08050','#d2b48c','#efe1cc']}];
+const SHADES=['진한 ','','밝은 ','연한 ','파스텔 '];
+// 그라데이션(문구의 왼쪽 끝 → 오른쪽 끝으로 색이 바뀐다). g = 지나가는 색들
+const GRADS=[
+  {ko:'솜사탕',g:['#ff9ecf','#9ad8ff']},
+  {ko:'유니콘',g:['#ff9ecf','#c4a5ff','#9ad8ff']},
+  {ko:'복숭아',g:['#ff9a9e','#fecfef']},
+  {ko:'선셋',g:['#ff5f6d','#ffc371']},
+  {ko:'레몬민트',g:['#f9f586','#84fab0']},
+  {ko:'오로라',g:['#5ee7df','#b490ca']},
+  {ko:'오션',g:['#2193b0','#6dd5ed']},
+  {ko:'라벤더',g:['#a18cd1','#fbc2eb']},
+  {ko:'레인보우',g:['#ff4d4d','#ff9f1c','#ffd600','#3ccf4e','#2d9cff','#9b5cff']},
+  {ko:'골드빛',g:['#b8860b','#ffe08a','#b8860b']}];
+const TEXT_COLORS=[];
+SHADES.forEach((sh,r)=>HUES.forEach((h,i)=>TEXT_COLORS.push({id:'c'+(r*10+i+1),no:r*10+i+1,ko:h.names?h.names[r]:sh+h.ko,hex:h.c[r]})));
+GRADS.forEach((g,i)=>TEXT_COLORS.push({id:'g'+(i+1),no:51+i,ko:g.ko+' 그라데이션',hex:g.g[g.g.length>>1],grad:g.g}));
+// 글씨체: 기존 8종(g:'old')을 먼저, 새로 고른 10종(g:'new')을 아래에. fam = 웹폰트 이름, w = 굵기, label = 버튼에 보이는 글자
+// 추가하려면 맨 위 @font-face(또는 구글 폰트 주소)에도 넣어야 한다
+const FONTS=[
+  {g:'old',id:'gothic',ko:'나눔고딕',fam:'Nanum Gothic',w:700},
+  {g:'old',id:'pen',ko:'나눔손글씨',fam:'Nanum Pen Script',w:400,label:'나눔손글씨'},
+  {g:'old',id:'dongdong',ko:'Cafe24 동동체',fam:'Cafe24 Dongdong',w:400,label:'동동체'},
+  {g:'old',id:'ssurround',ko:'Cafe24 써라운드체',fam:'Cafe24 Ssurround',w:400,label:'써라운드체'},
+  {g:'old',id:'bom',ko:'학교안심 봄방학',fam:'Hakgyoansim Bombanghak',w:400,label:'봄방학'},
+  {g:'old',id:'ttangs',ko:'땅스부대찌개',fam:'Ttangs Budaejjigae',w:400,label:'부대찌개'},
+  {g:'old',id:'deco',ko:'Cafe24 데코쉐도우(영문)',fam:'Cafe24 Decoshadow',w:400,label:'DECO'},
+  {g:'old',id:'chosun',ko:'조선신명조',fam:'Chosun Sm',w:400},
+  {g:'new',id:'pretendard',ko:'프리텐다드',fam:'Pretendard',w:600},
+  {g:'new',id:'paperlogy',ko:'페이퍼로지',fam:'Paperlogy',w:600},
+  {g:'new',id:'gmarket',ko:'지마켓 산스',fam:'Gmarket Sans',w:500,label:'지마켓산스'},
+  {g:'new',id:'nsneo',ko:'나눔스퀘어 네오',fam:'NanumSquare Neo',w:700,label:'스퀘어네오'},
+  {g:'new',id:'moneygraphy',ko:'토스 머니그라피',fam:'Moneygraphy Rounded',w:400,label:'머니그라피'},
+  {g:'new',id:'jalnan',ko:'여기어때 잘난체',fam:'Jalnan',w:400,label:'잘난체'},
+  {g:'new',id:'jua',ko:'배민 주아',fam:'Jua',w:400,label:'주아체'},
+  {g:'new',id:'maruburi',ko:'마루 부리',fam:'MaruBuri',w:600,label:'마루부리'},
+  {g:'new',id:'kyobo1',ko:'교보 손글씨 1 (2024 박서우)',fam:'Kyobo Handwriting 2024',w:400,label:'교보손글씨1'},
+  {g:'new',id:'kyobo2',ko:'교보 손글씨 2 (2020 박도연)',fam:'Kyobo Handwriting 2020',w:400,label:'교보손글씨2'},
+  {g:'new',id:'parkdahyun',ko:'온글잎 박다현체',fam:'Ownglyph ParkDaHyun',w:400,label:'박다현체'}];
+const ST={s:.92}; // 스티커 크기 = 글자 크기 × s
+// 스티커: 문구 안에 글자처럼 들어간다(무료 글꼴 Noto Emoji의 한 가지 색 그림). c = 분류의 기본 '원래 색', 개별 색은 '그림:색'으로 적는다
+const STICKER_SETS=[
+  {ko:'하트·별',c:'#f472b6',list:'❤:#ef4444 🧡:#fb923c 💛:#facc15 💚:#22c55e 💙:#3b82f6 💜:#a855f7 🖤:#222222 💕 💖 💘 💝 ⭐:#fbbf24 🌟:#fbbf24 ✨:#fbbf24 ⚡:#facc15 🔥:#f97316 🎀 👑:#f5b400 💎:#38bdf8 🏆:#f5b400 🎉:#a855f7 🎈:#ef4444 🎁:#ef4444'},
+  {ko:'표정',c:'#f5b400',list:'😊 😄 😍 🥰 😉 😎 🥳 🤩 😂 😜 🤔 😭 🥺 👍:#e0a070 👏:#e0a070 🙏:#e0a070 ✌:#e0a070 💪:#e0a070'},
+  {ko:'동물',c:'#8b5a2b',list:'🐶 🐱 🐰:#f9a8d4 🐻 🐼:#222222 🐯:#f59e0b 🦊:#f97316 🐹 🐷:#f9a8d4 🐸:#22c55e 🐥:#facc15 🐧:#222222 🦄:#c084fc 🐝:#facc15 🦋:#60a5fa 🐢:#16a34a 🐬:#38bdf8 🐳:#38bdf8 🦖:#16a34a 🐾'},
+  {ko:'자연',c:'#22c55e',list:'🌸:#f9a8d4 🌷:#f472b6 🌹:#ef4444 🌻:#facc15 🌼:#facc15 🍀 🌿 🌱 🌳 🍁:#f97316 🌈:#a855f7 ☀:#f59e0b 🌙:#facc15 ☁:#93c5fd ❄:#60a5fa ☔:#3b82f6 🌊:#38bdf8 ⛄:#93c5fd 🌍:#3b82f6 💧:#38bdf8'},
+  {ko:'음식',c:'#f97316',list:'🍎:#ef4444 🍓:#ef4444 🍒:#ef4444 🍑:#fb923c 🍋:#facc15 🍊 🍉:#22c55e 🍇:#a855f7 🍔 🍕 🍩:#f472b6 🍪:#b45309 🎂:#f472b6 🍰:#f472b6 🧁:#f472b6 🍭:#f472b6 🍫:#78350f ☕:#78350f 🍦:#f9a8d4 🧋:#b45309'},
+  {ko:'사물',c:'#3b82f6',list:'📚 ✏:#f59e0b 📝 🎓:#222222 💯:#ef4444 ✅:#22c55e ❗:#ef4444 ❓:#ef4444 🎵:#a855f7 🎤 🎮 ⚽:#222222 🏀:#f97316 🎨:#f472b6 💡:#facc15 ⏰:#ef4444 🚀:#ef4444 ✈ 🏠:#f97316 💌:#f472b6'}];
+// 속이 꽉 찬 하트·별: 글꼴 그림 대신 직접 그린 도형을 쓴다(-1~1 상자 기준 SVG 경로)
+const HEART_D='M0 .95C-.25 .72-1 .25-1-.35C-1-.75-.7-.95-.45-.95C-.2-.95-.05-.8 0-.62C.05-.8 .2-.95 .45-.95C.7-.95 1-.75 1-.35C1 .25 .25 .72 0 .95Z';
+const STAR_D='M'+Array.from({length:10},(_,i)=>{const r=i%2?.47:1,a=-Math.PI/2+i*Math.PI/5;return(r*Math.cos(a)).toFixed(3)+' '+(r*Math.sin(a)+.05).toFixed(3)}).join('L')+'Z';
+const SOLID={'❤':HEART_D,'🧡':HEART_D,'💛':HEART_D,'💚':HEART_D,'💙':HEART_D,'💜':HEART_D,'🖤':HEART_D,'⭐':STAR_D};
+const fontCss=(f,px)=>`${f.w} ${px}px "${f.fam}","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif`;
+const mcx=document.createElement('canvas').getContext('2d');
+/* ---------- 스티커: 문구 속 그림 글자를 따로 떼어 내어 Noto Emoji 글꼴과 스티커 색으로 그린다 ---------- */
+let EMO_RE;try{EMO_RE=new RegExp('\\p{Extended_Pictographic}(?:\\uFE0F|\\u200D\\p{Extended_Pictographic}|[\\u{1F3FB}-\\u{1F3FF}])*','gu')}catch{EMO_RE=/[\u2190-\u2BFF\u{1F000}-\u{1FAFF}]\uFE0F?/gu}
+const STKC={}; // 그림 → 원래 색
+for(const set of STICKER_SETS){set.items=set.list.split(' ').map(t=>{const [ch,c]=t.split(':');STKC[ch]=c||set.c;return{ch,c:c||set.c}})}
+const STKV=Object.fromEntries(Object.entries(SOLID).map(([ch,d])=>[ch,{d,path:new Path2D(d)}])),VW=1.12; // 직접 그리는 스티커 · 그 스티커가 차지하는 폭(스티커 크기 × VW)
+const emoKey=t=>t.replace(/️/g,'');
+const emoCss=px=>`400 ${px*ST.s}px "Noto Emoji"`;
+function runsOf(text){const out=[];let i=0;for(const m of text.matchAll(EMO_RE)){if(m.index>i)out.push({t:text.slice(i,m.index)});out.push({t:m[0],e:1});i=m.index+m[0].length}
+  if(i<text.length)out.push({t:text.slice(i)});return out} // 문구를 [글자 묶음, 스티커, 글자 묶음…]으로 나눈다
+function paintOf(c,col,x,cy,w,h){if(!col.grad)return col.hex;const d=(w+h)/2,g=c.createLinearGradient(x,cy-h/2,x+d,cy-h/2+d);col.grad.forEach((v,i)=>g.addColorStop(i/(col.grad.length-1),v));return g}
+const cssOf=col=>col.grad?`linear-gradient(135deg,${col.grad.join(',')})`:col.hex;
+const TXTC=Object.fromEntries(TEXT_COLORS.map(x=>[x.id,x])),FONTM=Object.fromEntries(FONTS.map(x=>[x.id,x]));
+const TFS=6; // 글씨 레이어의 기준 글자 크기(mm). 화면·인쇄의 실제 크기 = TFS × scale
+const isText=l=>l.type==='text',tFont=l=>FONTM[l.font]||FONTS[0],tCol=l=>TXTC[l.tcolor]||TEXT_COLORS[0];
+const tLines=l=>(l.text||'').split('\n').slice(0,5);
+const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+function tRunW(l,r){if(r.e&&STKV[emoKey(r.t)])return TFS*ST.s*VW;mcx.font=r.e?emoCss(100):fontCss(tFont(l),100);return mcx.measureText(r.t).width/100*TFS}
+const tLineW=(l,t)=>runsOf(t).reduce((w,r)=>w+tRunW(l,r),0);
+function tMeasure(l){const ls=tLines(l);l.w=Math.max(TFS*.6,...ls.map(t=>tLineW(l,t)))+TFS*.2;l.h=ls.length*TFS*1.35} // 글씨 상자 크기(mm)
+function tFit(l){const {W,H}=D(),a=rad(l.rot),s=Math.abs(Math.sin(a)),ext=Math.abs(Math.cos(a))*l.w+s*l.h,lim=(s>.7?H:W)*.94;if(ext*l.scale>lim)l.scale=lim/ext} // 글씨가 인쇄 영역보다 길어지면 폭에 맞게 줄인다
+function tEnsure(l){try{const s=l.text||'가';Promise.all([document.fonts.load(fontCss(tFont(l),20),s),document.fonts.load(emoCss(20),s)]).then(()=>{tMeasure(l);tFit(l);syncText();render();thumbCur()}).catch(()=>{})}catch{}} // 글씨체를 받은 뒤 다시 잰다
+function drawTextLayer(c,l){const ls=tLines(l),lh=TFS*1.35;
+  c.save();c.translate(l.x,l.y);c.rotate(rad(l.rot));c.scale(l.scale,SY(l));c.textAlign='left';c.textBaseline='middle';
+  const paint=paintOf(c,tCol(l),-l.w/2,0,l.w,l.h);
+  ls.forEach((t,i)=>{const cy=(i-(ls.length-1)/2)*lh;let x=-tLineW(l,t)/2;
+    for(const r of runsOf(t)){const key=emoKey(r.t),own=r.e&&l.scol!=='text'&&STKC[key],v=r.e&&STKV[key];c.fillStyle=own||paint;
+      if(v){const adv=TFS*ST.s*VW,q=TFS*ST.s*.46,P=new Path2D();P.addPath(v.path,new DOMMatrix([q,0,0,q,x+adv/2,cy]));c.fill(P);x+=adv;continue}
+      c.font=r.e?emoCss(TFS):fontCss(tFont(l),TFS);c.fillText(r.t,x,cy+TFS*.04);x+=tRunW(l,r)}});
+  c.restore()}
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){ // 구형 휴대폰 브라우저용
   r=Math.max(0,Math.min(+r||0,w/2,h/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 let state={cards:[newCard(START_O)],commonBack:false,common:{portrait:blank(),landscape:blank()}};
@@ -354,15 +486,10 @@ function grayOf(a){if(a.gray)return a.gray; // 흑백본을 직접 만들어 둔
   const c=document.createElement('canvas');c.width=a.w;c.height=a.h;const x=c.getContext('2d');x.drawImage(a.img,0,0,a.w,a.h);
   const d=x.getImageData(0,0,a.w,a.h),p=d.data;for(let i=0;i<p.length;i+=4){const v=(p[i]*.299+p[i+1]*.587+p[i+2]*.114)|0;p[i]=p[i+1]=p[i+2]=v}
   x.putImageData(d,0,0);return a.gray=c}
-function drawLayer(c,l){const a=assets[l.asset];if(!a)return;
+function drawLayer(c,l){if(isText(l))return drawTextLayer(c,l);const a=assets[l.asset];if(!a)return;
   c.save();c.translate(l.x,l.y);c.rotate(rad(l.rot));c.scale(l.scale*(l.flipX?-1:1),SY(l));const k=CROP(l);
   c.drawImage(l.gray?grayOf(a):a.img,k.x*a.w,k.y*a.h,k.w*a.w,k.h*a.h,-l.w/2,-l.h/2,l.w,l.h);c.restore()}
-const hasArt=sd=>sd.layers.length>0||!!(sd.text&&sd.text.trim()); // 사진이나 문구가 있는 면
-function drawText(c,sd,dm){const t=(sd.text||'').trim();if(!t)return;const lines=t.split('\n').slice(0,3),{W,H}=dm; // 뒷면 문구: 가운데 정렬, 폭에 맞춰 줄임
-  const font=s=>`600 ${s}px "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif`;let fs=W*.13;
-  c.save();c.font=font(fs);const mw=Math.max(...lines.map(s=>c.measureText(s).width));if(mw>W*.84)fs*=W*.84/mw;
-  c.font=font(fs);c.fillStyle='#222';c.textAlign='center';c.textBaseline='middle';const lh=fs*1.75,y0=H/2-lh*(lines.length-1)/2;
-  lines.forEach((s,i)=>c.fillText(s,W/2,y0+i*lh));c.restore()}
+const hasArt=sd=>sd.layers.length>0; // 사진이나 글씨가 있는 면
 function drawAcrylic(c,k,ox,oy,dm){const {W,H}=dm,m=ACR.m,cx=ox+W*k/2,cy=oy-(m+ACR.tabUp)*k; // 투명 아크릴 외곽과 고리 구멍
   const shape=()=>{c.beginPath();c.arc(cx,cy,ACR.tabR*k,0,Math.PI*2);c.roundRect(ox-m*k,oy-m*k,(W+2*m)*k,(H+2*m)*k,ACR.r*k)};
   c.save();shape();c.fillStyle='#f6f7fa';c.fill();c.shadowColor='transparent';c.lineWidth=Math.max(1,k*.18);c.strokeStyle='rgba(120,128,150,.7)';c.stroke();
@@ -372,7 +499,6 @@ function drawCard(c,k,ox,oy,sd,clip,dm){const {W,H,FW,FH,bx,by}=dm;
   if(clip==='trim')c.roundRect(0,0,W,H,SPEC.radius);else c.rect(-bx,-by,FW,FH);
   c.clip();c.fillStyle='#ffffff';c.fillRect(-bx,-by,FW,FH);
   for(const l of sd.layers)if(!l.hidden)drawLayer(c,l);
-  drawText(c,sd,dm);
   c.restore()}
 function view(){const r=stage.getBoundingClientRect(),{W,H}=D();
   const k=Math.max(.5,Math.min(r.width-(r.width<500?44:90),r.height-(r.width<500?84:100))/SPEC.FL); // 가로형·세로형을 같은 배율로 보여 준다
@@ -421,7 +547,8 @@ function render(){checkGap();
 
 /* ---------- 여백 확인: 이미지 사이즈(대지) 안에 그림이 덮지 못한 곳이 있는지 ---------- */
 const gapCv=document.createElement('canvas'),gapCtx=gapCv.getContext('2d',{willReadFrequently:true});
-function hasGap(sd,o){if(!sd.layers.length)return false;const dm=dims(o),w=Math.round(dm.FW*5),h=Math.round(dm.FH*5);
+function hasGap(sd,o){if(!sd.layers.some(l=>!l.type))return false; // 글씨만 있는 면은 여백 경고를 하지 않는다
+ const dm=dims(o),w=Math.round(dm.FW*5),h=Math.round(dm.FH*5);
   gapCv.width=w;gapCv.height=h;gapCtx.setTransform(w/dm.FW,0,0,h/dm.FH,0,0);gapCtx.translate(dm.bx,dm.by);
   for(const l of sd.layers)if(!l.hidden)drawLayer(gapCtx,l);
   const d=gapCtx.getImageData(0,0,w,h).data;for(let i=3;i<d.length;i+=4)if(d[i]<128)return true;return false}
@@ -453,12 +580,13 @@ const onlyImages=files=>files.filter(f=>f.type.startsWith('image/'));
 async function addImages(files){const imgs=onlyImages(files);if(!imgs.length)return;
   const o=card().orient,cards=state.cards;let bad=0,first=-1,skip=0,i=0;
   if(side==='back'&&state.commonBack){ // 공통 뒷면은 1장뿐: 첫 이미지로 넣거나 바꾼다
-    const l=await addImage(imgs[0],dims(o));if(l)state.common[o].layers=[l];else bad++;skip=imgs.length-1}
+    const l=await addImage(imgs[0],dims(o));if(l)state.common[o].layers=[l,...state.common[o].layers.filter(x=>x.type)];else bad++;skip=imgs.length-1}
   else for(const f of imgs){
-    while(i<cards.length&&cards[i][side].layers.length)i++;
+    while(i<cards.length&&cards[i][side].layers.some(x=>!x.type))i++; // 사진이 없는 면부터 채운다(글씨만 있는 면도 빈 면으로 본다)
     const c=cards[i]||newCard(o),l=await addImage(f,dims(c.orient));
     if(!l){bad++;continue}
-    c[side].layers.push(l);if(i>=cards.length)cards.push(c);if(first<0)first=i;i++}
+    {const a=c[side].layers,ti=a.findIndex(x=>x.type);ti<0?a.push(l):a.splice(ti,0,l)} // 사진은 글씨 아래에 넣는다
+    if(i>=cards.length)cards.push(c);if(first<0)first=i;i++}
   if(first>=0)ci=first;
   selId=null;stripSig='';commit();refresh();
   if(bad)alert(`읽을 수 없는 이미지 ${bad}개는 제외했습니다.`);
@@ -506,8 +634,40 @@ const FIELDS={ // 화면 입력칸 ↔ 이미지 값. 위치는 카드 정가운
   sw:{get:l=>l.w*l.scale,set:(l,v)=>{const h0=l.h*SY(l);l.scale=Math.max(.5,v)/l.w;if(!LOCK(l))l.ar=h0/(l.h*l.scale)}},
   sh:{get:l=>l.h*SY(l),set:(l,v)=>{v=Math.max(.5,v);if(LOCK(l))l.scale=v/(l.h*AR(l));else l.ar=v/(l.h*l.scale)}},
   rot:{get:l=>l.rot,set:(l,v)=>{l.rot=v}}};
+function addText(){const {W,H}=D(),l={id:uid(),type:'text',text:'글씨 입력',font:'gothic',tcolor:'c1',scol:'own',x:W/2,y:H/2,w:10,h:8,scale:1,rot:0,hidden:false};
+  tMeasure(l);l.scale=Math.min(1,W*.8/l.w);cur().layers.push(l);selId=l.id;commit();refresh();tEnsure(l);
+  const t=$('#tText');if(t){if(COARSE)t.scrollIntoView({block:'center'});else{t.focus();t.select()}}}
+let stkCat=0;
+function buildStk(){const tb=$('#stkTabs');if(!tb)return;tb.innerHTML=STICKER_SETS.map((x,i)=>`<button data-si="${i}" class="${i===stkCat?'on':''}">${x.ko}</button>`).join('');
+  $('#stkGrid').innerHTML=STICKER_SETS[stkCat].items.map(x=>`<button data-ch="${x.ch}" style="color:${x.c}" title="글씨에 넣기">${STKV[x.ch]?`<svg viewBox="-1.15 -1.15 2.3 2.3" width="16" height="16"><path d="${STKV[x.ch].d}" fill="currentColor"/></svg>`:x.ch}</button>`).join('')}
+function syncText(){const l=sel();if(!l||!isText(l))return;const on=(q,key,val)=>props.querySelectorAll(q+' button').forEach(b=>b.classList.toggle('on',b.dataset[key]===val));
+  const t=$('#tText');if(t&&t!==document.activeElement)t.value=l.text||'';
+  const z=TFS*l.scale,s=$('#tSize');if(s&&s!==document.activeElement)s.value=z;if($('#tSizeV'))$('#tSizeV').textContent=`${z.toFixed(1)}mm`;
+  on('#tFonts','f',tFont(l).id);on('#tSw','c',tCol(l).id);on('#tScol','v',l.scol||'own');
+  if($('#tFontName'))$('#tFontName').textContent=tFont(l).ko;if($('#tColName'))$('#tColName').textContent=`${tCol(l).no}번 ${tCol(l).ko}`}
+function buildTextProps(){const fb=g=>FONTS.filter(f=>f.g===g).map(f=>`<button data-f="${f.id}" style="font-family:'${f.fam}','Noto Sans KR',sans-serif;font-weight:${f.w}" title="${f.ko}">${f.label||f.ko}</button>`).join('');
+  props.innerHTML=`<textarea id="tText" rows="2" maxlength="80" placeholder="글씨를 입력하세요 (여러 줄 가능)"></textarea>
+  <label class="f" style="margin-bottom:10px">글자 크기 <span id="tSizeV" style="color:var(--fg)"></span><input type="range" id="tSize" min="1.5" max="30" step="0.1"></label>
+  <div class="row"><button data-act="cH">가로 중앙</button><button data-act="cV">세로 중앙</button></div>
+  <div class="row"><button data-act="del">글씨 삭제</button></div>
+  <h2>글씨체<em id="tFontName"></em></h2><div id="tFonts"><div class="fgrp">기존 글씨체</div><div class="fonts">${fb('old')}</div><div class="fgrp">새 글씨체</div><div class="fonts">${fb('new')}</div></div>
+  <h2>글씨 색<em id="tColName"></em></h2><div class="sw sq" id="tSw">${TEXT_COLORS.map(c=>`<button data-c="${c.id}" title="${c.no}번 ${c.ko}" aria-label="${c.no}번 ${c.ko}" style="background:${cssOf(c)}"></button>`).join('')}</div>
+  <h2 class="h2row">스티커<span class="seg mini" id="tScol" title="스티커 색"><button data-v="own">원래 색</button><button data-v="text">글씨 색</button></span></h2>
+  <div class="seg" id="stkTabs"></div><div class="stk" id="stkGrid"></div>`;
+  buildStk();syncText()}
+// 글씨 패널의 입력: 글자·크기는 바로 반영, 글씨체·색·스티커는 버튼으로 고른다
+props.addEventListener('input',e=>{const l=sel(),t=e.target;if(!l||!isText(l))return;
+  if(t.id==='tText'){l.text=t.value.split('\n').slice(0,5).join('\n');tMeasure(l);tFit(l);syncText();tEnsure(l);syncCard();buildLayers();render();thumbCur();lazyCommit()}
+  else if(t.id==='tSize'){l.scale=Math.max(.2,+t.value/TFS);$('#tSizeV').textContent=`${(+t.value).toFixed(1)}mm`;render();thumbCur();lazyCommit()}});
+props.addEventListener('click',e=>{const l=sel(),b=e.target.closest('button');if(!l||!isText(l)||!b)return;const d=b.dataset;
+  if(d.si!=null){stkCat=+d.si;buildStk();return}
+  if(d.ch){const t=$('#tText'),v=t.value,a=t.selectionStart??v.length,z=t.selectionEnd??v.length;t.value=v.slice(0,a)+d.ch+v.slice(z);
+    if(!COARSE)t.focus();try{t.setSelectionRange(a+d.ch.length,a+d.ch.length)}catch{}t.dispatchEvent(new Event('input',{bubbles:true}));return}
+  if(d.f){l.font=d.f;tMeasure(l);tFit(l);tEnsure(l)}else if(d.c)l.tcolor=d.c;else if(d.v)l.scol=d.v;else return;
+  commit();syncText();render();thumbCur()});
 function buildProps(){
-  if(!sel()){props.innerHTML='<div class="empty">이미지를 추가하면 여기서 위치와 크기를 조절할 수 있습니다.</div>';return}
+  if(sel()&&isText(sel()))return buildTextProps();
+  if(!sel()){props.innerHTML='<div class="empty">이미지나 글씨를 추가하면 여기서 조절할 수 있습니다.</div>';return}
   props.innerHTML=`<div class="dpi" id="dpiInfo"></div>
   <div class="row"><button data-act="crop" class="${cropMode?'on':''}">${cropMode?'자르기 끝내기':'✂ 자르기'}</button><button data-act="uncrop">자르기 해제</button></div>
   ${cropMode?'<small style="margin:-2px 0 6px;color:var(--warnfg)">노란 점을 끌어 남길 부분을 정하세요.</small>':''}
@@ -516,27 +676,26 @@ function buildProps(){
   <div class="row"><button data-act="fitW">가로폭 맞추기</button><button data-act="fitH">세로폭 맞추기</button></div>
   <div class="row"><button data-act="flip">좌우 반전</button><button data-act="del">삭제</button></div>`;
   syncProps()}
-function syncProps(skip){const l=sel();if(!l)return;
+function syncProps(skip){const l=sel();if(!l)return;if(isText(l))return syncText();
   props.querySelectorAll('[data-k]').forEach(el=>{if(el===skip)return;const k=el.dataset.k;
     if(el.type==='checkbox')el.checked=k==='lock'?LOCK(l):!!l[k];else if(el!==document.activeElement)el.value=num(FIELDS[k].get(l))});
   const d=$('#dpiInfo');
   if(d){const dpi=Math.round(300/Math.max(l.scale,SY(l)));d.className='dpi'+(dpi<200?' bad':dpi<280?' warn':'');
     d.textContent=`유효 해상도 ${dpi} dpi`+(dpi<200?' — 인쇄 시 흐릿합니다':dpi<280?' — 다소 낮음(권장 300 이상)':' — 인쇄 적합')}}
 function buildLayers(){const a=cur().layers;
-  if(!a.length){layersEl.innerHTML='<div class="empty">이미지가 없습니다.</div>';return}
-  layersEl.innerHTML=[...a].reverse().map((l,i)=>`<div class="layer${l.id===selId?' sel':''}${l.hidden?' hid':''}" data-id="${l.id}"><span class="nm">🖼 이미지 ${a.length-i}</span>
+  if(!a.length){layersEl.innerHTML='<div class="empty">이미지나 글씨가 없습니다.</div>';return}
+  layersEl.innerHTML=[...a].reverse().map((l,i)=>`<div class="layer${l.id===selId?' sel':''}${l.hidden?' hid':''}" data-id="${l.id}"><span class="nm">${isText(l)?'✏ '+esc(tLines(l)[0].slice(0,14)||'글씨'):'🖼 이미지 '+(a.length-i)}</span>
     <button data-la="vis" title="표시/숨김">${l.hidden?'○':'●'}</button><button data-la="up" title="앞으로">▲</button><button data-la="down" title="뒤로">▼</button><button data-la="del" title="삭제">✕</button></div>`).join('')}
 function syncCard(){
   const {W,H,FW:fw,FH:fh}=D();
   document.querySelectorAll('#orientSeg button').forEach(x=>x.classList.toggle('on',x.dataset.o===card().orient));
-  $('#spec').innerHTML=`인쇄 크기 <b>${W}×${H}mm</b><br>3mm 투명 아크릴 · 모서리 R5 · 고리 구멍 포함<br>네컷 파일을 넣으면 꽉 차게 맞춰집니다.`;
+  $('#spec').innerHTML=`인쇄 크기 <b>${W}×${H}mm</b><br>3mm 투명 아크릴 · 고리 구멍 포함<br>네컷 파일을 넣으면 꽉 차게 맞춰집니다.`;
   const t=totals();$('#total').textContent=t.kinds?`${t.kinds}종 · 총 ${t.total}개 (단면 ${t.single}개, 양면 ${t.dbl}개)`:'';
   $('#sum').innerHTML=t.kinds?`${t.kinds}종 · 총 ${t.total}개 (단면 ${t.single}개 · 양면 ${t.dbl}개)`:'이미지를 넣으면 수량이 표시됩니다';
   document.querySelectorAll('#sideSeg button').forEach(x=>{x.classList.toggle('on',x.dataset.side===side);if(x.dataset.side==='back')x.textContent=state.commonBack?'뒷면(공통)':'뒷면'});
   $('#commonBack').checked=state.commonBack;
   $('#tgGuide').classList.toggle('on',showGuides);
-  $('#hint').innerHTML=preview?'재단 후 완성 모습입니다':`<i class="c1">┅ 인쇄 영역</i><i>바깥 투명한 부분은 아크릴</i>`;
-  const bt=$('#backText');$('#backTextBox').hidden=side!=='back';$('#goBack').hidden=side==='back';if(bt!==document.activeElement)bt.value=cur().text||''}
+  $('#hint').innerHTML=preview?'재단 후 완성 모습입니다':`<i class="c1">┅ 인쇄 영역</i><i>바깥 투명한 부분은 아크릴</i>`;}
 function refresh(){if(selId&&!sel())selId=null;
   if(!selId){const a=cur().layers.filter(l=>!l.hidden);if(a.length)selId=a[a.length-1].id} // 클릭하지 않아도 맨 위 이미지를 바로 조작
   if(cropMode&&cropFor!==selId)cropMode=false;
@@ -646,8 +805,7 @@ $('#commonBack').onchange=e=>{state.commonBack=e.target.checked;stripSig='';cons
 document.querySelectorAll('#sideSeg button').forEach(b=>b.onclick=()=>{side=b.dataset.side;selId=null;refresh()});
 $('#undo').onclick=undo;$('#redo').onclick=redo;
 $('#tgGuide').onclick=()=>{showGuides=!showGuides;refresh()};
-$('#goBack').onclick=()=>{side='back';selId=null;refresh();const b=$('#backText');b.focus();b.scrollIntoView({block:'center'})}; // 앞면에서 바로 뒷면 문구로
-$('#backText').oninput=e=>{cur().text=e.target.value.split('\n').slice(0,3).join('\n');syncCard();render();thumbCur();lazyCommit()}; // 뒷면 문구
+$('#addText').onclick=addText; // 지금 보고 있는 면(앞·뒤)에 글씨를 추가한다
 /* ---------- 전체 미리보기: 모든 카드의 재단 후 모습을 한 화면에 ---------- */
 function pvCanvas(sd,o){const dm=dims(o),k=(innerWidth<500?230:320)/SPEC.L,dpr=Math.min(2,window.devicePixelRatio||1),c=document.createElement('canvas');
   const px=ACR.m+1,pt=ACR.m+ACR.tabUp+ACR.tabR+1,cw=dm.W+px*2,ch=dm.H+pt+px; // 아크릴 외곽과 고리 귀까지 보이게
@@ -657,7 +815,7 @@ function openPreview(){const grid=$('#pvGrid'),t=totals();grid.innerHTML='';
   $('#pvSum').textContent=t.kinds?`${t.kinds}종 · 총 ${t.total}개 (단면 ${t.single}개, 양면 ${t.dbl}개)`:'';
   if(!t.kinds)grid.innerHTML='<div class="pvEmpty">아직 이미지가 없습니다. 이미지를 먼저 넣어 주세요.</div>';
   state.cards.forEach((c,i)=>{if(!used(c))return;const faces=facesOf(c),dbl=faces.length>1;
-    const low=faces.some(f=>f.sd.layers.some(l=>!l.hidden&&300/Math.max(l.scale,SY(l))<200));
+    const low=faces.some(f=>f.sd.layers.some(l=>!l.type&&!l.hidden&&300/Math.max(l.scale,SY(l))<200));
     const gap=faces.some(f=>hasGap(f.sd,c.orient));
     const cell=document.createElement('div');cell.className='pvCell';
     cell.innerHTML=`<h3>${pad(i)}번 · ${KO[c.orient]} · ${dbl?'양면':'단면'} · ${qtyOf(c)}개 ${low?'<em>⚠ 해상도 낮음</em>':''}${gap?' <em>⚠ 여백 있음</em>':''}${c.front.layers.length?'':' <em>⚠ 앞면 없음</em>'}</h3><div class="pvSides"></div>`;
@@ -841,7 +999,7 @@ function pngDpi(u,dpi){const ppm=Math.round(dpi/.0254),ch=new Uint8Array(21),dv=
 async function pngOf(sd,o,dpi){const c=renderSide(sd,o,dpi),b=await new Promise(r=>c.toBlob(r,'image/png'));return pngDpi(new Uint8Array(await b.arrayBuffer()),dpi)}
 function exportPlan(){const cards=[],rows=[];
   state.cards.forEach((c,i)=>{if(!used(c))return;const q=qtyOf(c),faces=facesOf(c),dbl=faces.length>1,no=pad(i);
-    cards.push({c,no,q,dbl,faces});rows.push(`${no}번 | ${KO[c.orient]} | ${dbl?'양면':'단면'} | ${q}개 | 파일 ${faces.map(f=>fileOf(no,f,c)).join(' + ')}`)});
+    cards.push({c,no,q,dbl,faces});rows.push(`${no}번 | ${KO[c.orient]} | ${dbl?'양면':'단면'} | ${q}개 | 파일 ${faces.map(f=>fileOf(no,f,c)).join(' + ')} | ${faces.flatMap(f=>f.sd.layers.filter(l=>l.type&&!l.hidden).map(l=>`${f.nm} "${l.text.replace(/\n/g,' / ')}" (${tFont(l).ko}, ${tCol(l).no}번 ${tCol(l).ko})`)).join(', ')||'글씨 없음'}`)});
   return{cards,rows}}
 const cleanName=s=>s.replace(/[\/:*?"<>|()\x00-\x1f]/g,'').trim().slice(0,30);
 async function exportAll(){
@@ -861,8 +1019,8 @@ async function exportAll(){
     const sum=`${t.kinds}종 · 총 ${t.total}개 (단면 ${t.single}개, 양면 ${t.dbl}개)`,n=new Date(),p2=v=>String(v).padStart(2,'0');
     const base=`네컷키링_${name}_${ono}_${t.kinds}종_${t.total}개`;
     const sheet=['['+BRAND+' 네컷 키링 주문 내역]',`주문자명: ${name}`,`주문번호: ${ono}`,`작성일시: ${n.getFullYear()}-${p2(n.getMonth()+1)}-${p2(n.getDate())} ${p2(n.getHours())}:${p2(n.getMinutes())}`,
-      '규격: 3mm 투명 아크릴 / 인쇄 크기 25×75mm 또는 35×105mm / 인쇄 둘레 투명 여백 1.5mm / 외곽 모서리 R5mm(인쇄 모서리 R3.5mm) / 고리 구멍 지름 3mm',`합계: ${sum}`,`해상도: ${dpi}dpi (PNG, RGB)`,
-      '뒷면 파일은 뒤에서 본 모습 그대로입니다(좌우 반전하지 않음).','','번호 | 크기 | 인쇄 | 수량 | 파일',...rows,''].join('\r\n');
+      '규격: 3mm 투명 아크릴 / 인쇄 크기 25×75mm 또는 35×105mm / 인쇄 둘레 투명 여백 1.5mm / 고리 구멍 지름 3mm',`합계: ${sum}`,`해상도: ${dpi}dpi (PNG, RGB)`,
+      '뒷면 파일은 뒤에서 본 모습 그대로입니다(좌우 반전하지 않음). 글씨는 인쇄 파일에 이미 들어 있습니다.','','번호 | 크기 | 인쇄 | 수량 | 파일 | 글씨',...rows,''].join('\r\n');
     files.push({name:'주문내역.txt',data:new TextEncoder().encode('\ufeff'+sheet)});
     const zip=zipStore(files,ZIP_PW);let sent=false;
     if(RECEIVER){status('보내는 중…');try{await sendOrder(zip,base+'.zip',{name,ono,summary:sum,sheet});sent=true}catch(err){console.warn('자동 접수 실패:',err)}}
