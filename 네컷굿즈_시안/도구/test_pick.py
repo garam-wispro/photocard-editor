@@ -127,7 +127,7 @@ with sync_playwright() as pw:
         with page.expect_download(timeout=60000) as d: page.click("#expAll")
         zp = os.path.join(out, f"n_{name}.zip"); d.value.save_as(zp); z = zipfile.ZipFile(zp); eps = [n for n in z.namelist() if n.endswith(".eps")][0]
         eb = z.read(eps, pwd=b"123123"); m = re.search(rb"/Width (\d+) /Height (\d+)", eb); esz = (int(m.group(1)), int(m.group(2))) if m else None
-        open(os.path.join(out, f"n_{name}.eps"), "wb").write(eb); ok(f"{name}: 저장 EPS 이미지 {size}·칼선", esz == size and b"/CutContour" in eb and b"%%EOF" in eb, esz)
+        open(os.path.join(out, f"n_{name}.eps"), "wb").write(eb); ok(f"{name}: 저장 EPS 이미지 {size}·칼선", esz == size and b"/CutContour" in eb and b"/RDG_WHITE" in eb and b"%%EOF" in eb, esz)
         t = z.read([n for n in z.namelist() if n.endswith(".txt")][0], pwd=b"123123").decode("utf-8-sig"); return t
     go("?size=s&side=1&set=1&ono=TEST&t=np1"); pk("T", "p1"); page.wait_for_timeout(300)
     ok("한컷+글씨: 표시와 기본 글씨", "한컷+글씨" in now() and any("우리의 하루" in x for x in lay()), (now(), lay()))
@@ -166,7 +166,7 @@ with sync_playwright() as pw:
     with page.expect_download(timeout=60000) as d: page.click("#expAll")
     zp = os.path.join(out, "exp.zip"); d.value.save_as(zp); z = zipfile.ZipFile(zp); eps = [n for n in z.namelist() if n.endswith(".eps")][0]
     eb = z.read(eps, pwd=b"123123"); m0 = re.search(rb"/Width (\d+) /Height (\d+)", eb); open(os.path.join(out, "exp_insta.eps"), "wb").write(eb)
-    ok("저장 EPS 이미지 945×1417·칼선", m0 and (int(m0.group(1)), int(m0.group(2))) == (945, 1417) and b"/CutContour" in eb, m0 and m0.groups())
+    ok("저장 EPS 이미지 945×1417·칼선", m0 and (int(m0.group(1)), int(m0.group(2))) == (945, 1417) and b"/CutContour" in eb and b"/RDG_WHITE" in eb, m0 and m0.groups())
     # 5) 휴대폰 화면
     mob = lambda: b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True).new_page()
     m = mob(); m.on("pageerror", lambda e: errs.append("m " + str(e)))
