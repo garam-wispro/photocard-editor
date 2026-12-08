@@ -1,5 +1,5 @@
 import re
-# 변환된 키링 에디터의 '모양 고르기 창'과 결제 옵션 고정(크기·단면/양면·1개/2개 세트·주문 수량)을 화면에서 눌러 본다.
+# 변환된 키링 에디터의 '결제 옵션 창'·'틀 고르기 창'(2026-12-09 둘로 나눔)과 결제 옵션 고정(크기·단면/양면·1개/2개 세트·주문 수량)을 화면에서 눌러 본다.
 # 미리보기 서버(8770)가 떠 있어야 하고, 시험 사진은 tpl\c1~c6.jpg 를 쓴다.
 import io, os, zipfile
 from PIL import Image
@@ -21,7 +21,12 @@ with sync_playwright() as pw:
     vis = lambda: page.locator("#pick").is_visible()
     msg = lambda: page.locator("#pickMsg").inner_text()
     now = lambda: page.locator("#shapeNow").inner_text()
-    pk = lambda k, t: page.click(f'#pick .pk[data-k="{k}"][data-t="{t}"]')
+    tvis = lambda: page.locator("#tplPick").is_visible()
+    cnt = lambda sel: page.locator(sel).count()
+    gopt = lambda: page.click("#pickGo")
+    def pk(k, t):  # k(띠·넓게)는 예전 창의 구분이라 쓰지 않는다. 틀 고르기 창이 닫혀 있으면 열고 고른다
+        if not tvis(): page.click("#tplOpen")
+        page.click(f'#tplPick .pk[data-t="{t}"]')
     chip = lambda g, s: page.click(f'#pickG button[data-g="{g}"][data-s="{s}"]')
     setq = lambda q: page.click(f'#pickQ button[data-q="{q}"]')
     go = lambda q: (page.goto(U + q), page.wait_for_timeout(900))
@@ -31,71 +36,88 @@ with sync_playwright() as pw:
 
     # 1) 옵션이 없는 링크: 창이 먼저 뜨고, 옵션(크기·면·구성)을 다 고르기 전에는 못 고른다
     go("?ono=TEST&t=a")
-    ok("처음에 고르기 창이 뜬다", vis()); ok("카드 23장", page.locator("#pick .pk").count() == 23)
+    ok("처음에 옵션 창이 뜬다(틀 창은 아직)", vis() and not tvis()); ok("옵션 창에는 틀 카드가 없다", page.locator("#pick .pk").count() == 0)
     ok("옵션 단추 6개 + 구성 2개", page.locator("#pickG button").count() == 6 and page.locator("#pickQ .pq button").count() == 2)
     ok("닫기 단추 없음(처음)", not page.locator("#pickClose").is_visible())
     page.screenshot(path=os.path.join(out, "1_처음.png"))
-    pk("W", "music"); ok("옵션 먼저 안내", "먼저" in msg() and vis(), msg())
-    chip("W", 2); ok("띠 카드가 흐려진다", page.locator('#pick .pk.dim').count() == 10)
-    pk("W", "music"); ok("구성(1개·2개 세트)도 골라야 한다", "먼저" in msg() and vis(), msg())
-    setq(1); pk("T", "s4"); ok("다른 크기 모양은 안 골라진다", "작게" in msg() and vis(), msg())
+    gopt(); ok("옵션 먼저 안내", "모두 골라" in msg() and vis(), msg())
+    chip("W", 2); gopt(); ok("구성(1개·2개 세트)도 골라야 한다", "모두 골라" in msg() and vis(), msg())
+    setq(1); gopt(); page.wait_for_timeout(400); ok("옵션을 고르면 틀 고르기 창이 뜬다", not vis() and tvis())
+    heads = page.locator("#tplPick h4").all_inner_texts()
+    ok("넓게: 틀 13장, 묶음 셋(한 장·여러 컷·꾸민 틀)", cnt("#tplPick .pk") == 13 and len(heads) == 3 and all(a in b for a, b in zip(("한 장", "여러 컷", "꾸민 틀"), heads)), (cnt("#tplPick .pk"), heads))
+    ok("넓게: 띠 전용 틀은 안 보인다", cnt('#tplPick .pk[data-t="s4"]') == 0 and cnt('#tplPick .pk[data-t="dStraw"]') == 0 and "넓게 40×60mm" in page.locator("#tplSub").inner_text())
+    page.screenshot(path=os.path.join(out, "1b_틀고르기_넓게.png"))
     pk("W", "music"); page.wait_for_timeout(400)
-    ok("고르면 창이 닫힌다", not vis()); ok("모양 표시: 넓게·양면·1개·뮤직", all(x in now() for x in ("넓게", "양면", "1개", "뮤직")), now())
+    ok("고르면 창이 닫힌다", not tvis() and not vis()); ok("모양 표시: 넓게·양면·1개·뮤직", all(x in now() for x in ("넓게", "양면", "1개", "뮤직")), now())
     ok("양면: 앞·뒷면 단추 보임", page.locator("#sideSeg").is_visible() and page.locator("#commonBack").is_visible())
     ok("가로 단추 잠김(뮤직)", dis('#rotSeg button[data-o="wideL"]') and page.locator("#rotNote").is_visible())
     photo(); page.screenshot(path=os.path.join(out, "2_뮤직.png"))
     ok("1개: 수량 표시", "결제 수량 1개" in note() and "지금 1개" in note(), note())
     ok("1개: 수량 더하기·키링 추가 잠김", dis("#qPlus") and dis("#cAdd") and dis("#qMinus"))
-    # 다시 열기: 고른 카드·옵션 표시, 닫기 단추
-    page.click("#pickOpen"); ok("다시 열면 고른 카드 표시", page.locator('#pick .pk.on').count() == 1 and page.locator('#pick .pk.on').get_attribute("data-t") == "music")
-    ok("다시 열면 고른 옵션 표시", page.locator("#pickG button.on").get_attribute("data-s") == "2" and page.locator("#pickQ .pq button.on").get_attribute("data-q") == "1")
-    ok("닫기 단추 보임", page.locator("#pickClose").is_visible()); pk("W", "g6"); page.wait_for_timeout(400)
+    # 다시 열기: 고른 틀·옵션 표시, 닫기 단추
+    page.click("#tplOpen"); ok("다시 열면 고른 틀 표시", cnt('#tplPick .pk.on') == 1 and page.locator('#tplPick .pk.on').get_attribute("data-t") == "music")
+    page.click("#tplClose"); ok("틀 창: 닫기 단추로 닫힘", not tvis() and "뮤직" in now())
+    page.click("#pickOpen"); ok("다시 열면 고른 옵션 표시", page.locator("#pickG button.on").get_attribute("data-s") == "2" and page.locator("#pickQ .pq button.on").get_attribute("data-q") == "1")
+    ok("닫기 단추 보임", page.locator("#pickClose").is_visible()); page.click("#pickClose"); pk("W", "g6"); page.wait_for_timeout(400)
     ok("6컷으로 바뀜", "6컷" in now(), now()); ok("가로 단추 풀림", not dis('#rotSeg button[data-o="wideL"]'))
     page.click('#rotSeg button[data-o="wideL"]'); page.wait_for_timeout(300); ok("가로 60×40", "60×40" in now(), now())
-    page.click("#pickOpenH"); pk("W", "g4"); page.wait_for_timeout(300); ok("가로를 지킨다(2×2)", "60×40" in now() and "2×2" in now(), now())
-    page.click("#pickOpen"); pk("W", "insta"); page.wait_for_timeout(300); ok("세로만 되는 틀은 세로로", "40×60" in now() and "인스타" in now(), now())
+    page.click("#tplOpenH"); pk("W", "g4"); page.wait_for_timeout(300); ok("가로를 지킨다(2×2)", "60×40" in now() and "2×2" in now(), now())
+    pk("W", "insta"); page.wait_for_timeout(300); ok("세로만 되는 틀은 세로로", "40×60" in now() and "인스타" in now(), now())
     # 주문 수량 3으로: 수량을 3까지 올릴 수 있고, 덜 만들면 제작확정이 막힌다
-    page.click("#pickOpen"); page.click('#pickQ button[data-n="1"]'); page.click('#pickQ button[data-n="1"]'); pk("W", "insta"); page.wait_for_timeout(300)
+    page.click("#pickOpen"); page.click('#pickQ button[data-n="1"]'); page.click('#pickQ button[data-n="1"]'); gopt(); page.wait_for_timeout(300)
+    ok("옵션만 바꾸면 틀 창은 다시 뜨지 않는다", not tvis() and not vis() and "인스타" in now(), now())
     ok("주문 수량 3: 표시", "×3" in now() and "결제 수량 3개" in note(), now() + " / " + note())
     page.click("#qPlus"); page.wait_for_timeout(200); ok("수량 2까지", page.input_value("#qty") == "2" and not dis("#qPlus"))
     page.click("#pvBtn"); page.wait_for_timeout(600); w = page.locator("#pvWarn").inner_text()
     ok("덜 만들면 제작확정 막힘", page.locator("#pvWarn").is_visible() and dis("#pvOk") and "3개" in w and "2개" in w, w); page.click("#pvClose")
     page.click("#qPlus"); page.wait_for_timeout(200); ok("수량 3에서 더하기 잠김", page.input_value("#qty") == "3" and dis("#qPlus") and dis("#cAdd"))
     page.click("#pvBtn"); page.wait_for_timeout(600); ok("맞추면 제작확정 풀림", not page.locator("#pvWarn").is_visible() and not dis("#pvOk")); page.click("#pvClose")
-    # 뒷면에 사진을 넣은 뒤 단면으로 바꾸면 뒷면이 비워지고 뒷면 단추가 사라진다
+    # 뒷면에 사진을 넣은 뒤 크게·단면으로 바꾸면 못 쓰는 틀(인스타)이 빠지고, 뒷면이 비워지고 뒷면 단추가 사라진다
     page.click('#sideSeg button[data-side="back"]'); photo(); ok("양면으로 집계", "양면 3개" in page.locator("#sum").inner_text(), page.locator("#sum").inner_text())
-    page.click("#pickOpen"); chip("L", 1); pk("T", "s3"); page.wait_for_timeout(400); ok("옵션 바꿔 고르기(크게·단면·세컷)", all(x in now() for x in ("35×105", "단면", "세컷")), now())
+    page.click("#pickOpen"); chip("L", 1); gopt(); page.wait_for_timeout(400)
+    ok("크기를 바꾸면 못 쓰는 틀은 빠진다", all(x in now() for x in ("35×105", "단면", "사진 그대로")), now())
+    page.click("#tplOpen"); ok("크게: 틀 10장, 넓게 전용 틀은 안 보인다", cnt("#tplPick .pk") == 10 and cnt('#tplPick .pk[data-t="insta"]') == 0 and cnt('#tplPick .pk[data-t="g6"]') == 0, cnt("#tplPick .pk"))
+    page.screenshot(path=os.path.join(out, "1c_틀고르기_크게.png"))
+    pk("T", "s3"); page.wait_for_timeout(400); ok("옵션 바꿔 고르기(크게·단면·세컷)", all(x in now() for x in ("35×105", "단면", "세컷")), now())
     ok("단면: 뒷면 단추·공통 뒷면 숨김", not page.locator("#sideSeg").is_visible() and not page.locator("#commonBack").is_visible())
     ok("단면: 뒷면 비워짐", "단면 3개" in page.locator("#sum").inner_text(), page.locator("#sum").inner_text())
     ok("단면: 목록의 뒷면 칸 숨김", page.locator('#thumbs canvas[data-s="back"]').first.is_hidden())
     # 2개 세트로 바꾸면 수량이 2개 단위가 된다(3 → 4), 결제 6개
-    page.click("#pickOpen"); setq(2); pk("T", "s3"); page.wait_for_timeout(300)
+    page.click("#pickOpen"); setq(2); gopt(); page.wait_for_timeout(300)
     ok("2개 세트: 수량이 2개 단위", page.input_value("#qty") == "4" and "결제 수량 6개" in note(), page.input_value("#qty") + " / " + note())
     page.click("#qMinus"); page.wait_for_timeout(200); ok("2개 세트: 2개씩 줄어든다", page.input_value("#qty") == "2")
     page.screenshot(path=os.path.join(out, "2b_단면.png"))
 
-    # 2) 옵션이 모두 실린 링크: 그 옵션으로 고정
-    for q, g, mm, good, bad in [("l", "L", "35×105", ("T", "s4"), ("W", "lock")), ("w", "W", "40×60", ("W", "lock"), ("T", "s2")), ("s", "S", "25×75", ("T", ""), ("W", "g6")), ("wl", "W", "60×40", ("W", "g6"), ("T", "s4"))]:
+    # 2) 옵션이 모두 실린 링크: 옵션 창 없이 바로 에디터(틀 고르기 창), 그 크기의 틀만, 옵션은 고정
+    for q, g, mm, n, good, bad in [("l", "L", "35×105", 10, "s4", "lock"), ("w", "W", "40×60", 13, "lock", "s4"), ("s", "S", "25×75", 10, "", "g6"), ("wl", "W", "60×40", 13, "g6", "s4")]:
         go(f"?size={q}&side=2&set=1&ono=TEST&t=k{q}")
-        d = page.locator("#pickG button:disabled").count(); on = page.locator("#pickG button.on").get_attribute("data-g")
-        ok(f"size={q}: 다른 옵션 잠김", d == 5 and on == g and dis('#pickQ button[data-q="2"]') and page.locator('#pickQ button[data-q="1"].on').count() == 1, (d, on))
-        pk(*bad); ok(f"size={q}: 다른 크기 모양 거절", vis() and "결제하신 크기" in msg(), msg()[:40])
-        if q == "l": page.screenshot(path=os.path.join(out, "3_고정_크게.png"))
-        pk(*good); page.wait_for_timeout(400); ok(f"size={q}: 고른 모양 적용", (not vis()) and mm in now(), now())
+        ok(f"size={q}: 옵션 창 없이 틀 고르기부터", (not vis()) and tvis())
+        ok(f"size={q}: 그 크기 틀 {n}장만", cnt("#tplPick .pk") == n and cnt(f'#tplPick .pk[data-t="{bad}"]') == 0, cnt("#tplPick .pk"))
+        if q == "l": page.screenshot(path=os.path.join(out, "3_바로시작_크게.png"))
+        pk("", good); page.wait_for_timeout(400); ok(f"size={q}: 고른 틀 적용", (not tvis()) and mm in now() and "양면" in now(), now())
         ok(f"size={q}: '모든 키링을 이 크기로' 숨김", not page.locator("#orientAll").is_visible())
+        page.click("#pickOpen"); d = page.locator("#pickG button:disabled").count(); on = page.locator("#pickG button.on").get_attribute("data-g")
+        ok(f"size={q}: 옵션 창에서 다른 옵션 잠김", d == 5 and on == g and dis('#pickQ button[data-q="2"]') and cnt('#pickQ button[data-q="1"].on') == 1, (d, on)); page.click("#pickClose")
+    # 2a) 알림톡 링크의 옵션 관리 코드(?o=KR-크기-면-구성)
+    go("?ono=TEST&o=KR-w-2-2&n=1&t=o1"); ok("o=KR-w-2-2: 바로 시작, 넓게·양면·2개 세트", (not vis()) and tvis() and all(x in now() for x in ("넓게", "양면", "2개 세트")), now())
+    page.click("#tplClose"); ok("옵션이 다 실려 오면 '결제 옵션 바꾸기' 숨김, 틀 없이 닫으면 사진 그대로", not page.locator("#pickOpen").is_visible() and "사진 그대로" in now(), now())
+    go("?ono=TEST&o=KR-s-1-1&t=o2"); pk("", "s4"); page.wait_for_timeout(300)
+    ok("o=KR-s-1-1: 작게·단면·1개·네컷", all(x in now() for x in ("25×75", "단면", "1개", "네컷")) and not page.locator("#sideSeg").is_visible() and page.locator("#pickOpen").is_visible(), now())
+    go("?ono=TEST&o=이상한값&t=o3"); ok("o= 값이 이상하면 옵션 창부터", vis() and not tvis())
 
     # 2b) 단면 고정 / 크기만 실린 링크 / 양면인데 뒷면이 빈 경우
-    go("?size=w&side=1&set=1&ono=TEST&t=s1"); ok("단면 고정: 켜진 옵션", page.locator("#pickG button.on").get_attribute("data-s") == "1")
-    pk("W", "g4"); page.wait_for_timeout(300); ok("단면 고정: 뒷면 단추 없음", not page.locator("#sideSeg").is_visible() and "단면" in now(), now())
-    go("?size=w&ono=TEST&t=s0"); ok("크기만 실린 링크: 나머지는 고름", page.locator("#pickG button:disabled").count() == 4 and page.locator("#pickG button.on").count() == 0 and page.locator("#pickQ .pq button.on").count() == 0)
-    pk("W", "g4"); ok("크기만 실린 링크: 옵션 먼저 안내", vis() and "먼저" in msg(), msg())
-    chip("W", 2); setq(1); pk("W", "music"); photo()
+    go("?size=w&side=1&set=1&ono=TEST&t=s1"); pk("W", "g4"); page.wait_for_timeout(300); ok("단면 고정: 뒷면 단추 없음", not page.locator("#sideSeg").is_visible() and "단면" in now(), now())
+    page.click("#pickOpen"); ok("단면 고정: 켜진 옵션", page.locator("#pickG button.on").get_attribute("data-s") == "1"); page.click("#pickClose")
+    go("?size=w&ono=TEST&t=s0"); ok("크기만 실린 링크: 옵션 창이 뜨고 나머지는 고름", vis() and page.locator("#pickG button:disabled").count() == 4 and page.locator("#pickG button.on").count() == 0 and page.locator("#pickQ .pq button.on").count() == 0)
+    gopt(); ok("크기만 실린 링크: 옵션 먼저 안내", vis() and "모두 골라" in msg(), msg())
+    chip("W", 2); setq(1); gopt(); pk("W", "music"); photo()
     page.click("#pvBtn"); page.wait_for_timeout(600); t = page.locator("#pvGrid h3").first.inner_text(); ok("양면인데 뒷면이 비면 경고", "뒷면 비어 있음" in t, t); page.click("#pvClose")
 
     # 2c) 2개 세트 고정: 수량 2로 시작하고 바꿀 수 없다. 접수 내역에 결제 옵션이 적힌다
-    go("?size=l&side=1&set=2&ono=TEST&t=q2"); ok("2개 세트 고정: 구성 잠김, 주문 수량은 고름", dis('#pickQ button[data-q="1"]') and not dis('#pickQ button[data-n="1"]'))
-    page.screenshot(path=os.path.join(out, "3b_2개세트.png"))
-    pk("T", "s2"); photo(2)
+    go("?size=l&side=1&set=2&ono=TEST&t=q2"); pk("T", "s2"); page.click("#pickOpen")
+    ok("2개 세트 고정: 구성 잠김, 주문 수량은 고름", dis('#pickQ button[data-q="1"]') and not dis('#pickQ button[data-n="1"]'))
+    page.screenshot(path=os.path.join(out, "3b_2개세트.png")); page.click("#pickClose")
+    photo(2)
     ok("2개 세트 고정: 수량 2, 바꿀 수 없음", page.input_value("#qty") == "2" and dis("#qPlus") and dis("#qMinus") and dis("#cAdd") and "2개 세트" in now(), page.input_value("#qty") + " / " + now())
     page.click("#pvBtn"); page.wait_for_timeout(600); page.click("#pvOk"); page.fill("#oname", "시험")
     with page.expect_download(timeout=60000) as dl: page.click("#expAll")
@@ -104,8 +126,8 @@ with sync_playwright() as pw:
     ok("접수 내역에 결제 옵션", bool(line) and all(x in line[0] for x in ("크게 35×105mm", "단면", "2개 세트", "총 2개")), line)
     ok("파일 이름에 2개", "_2개" in dl.value.suggested_filename, dl.value.suggested_filename)
     # 2d) 2개 세트를 두 번 주문(n=2): 디자인 2종까지, 종마다 2개
-    go("?size=s&side=1&set=2&n=2&ono=TEST&t=q4"); ok("주문 수량 고정", dis('#pickQ button[data-n="1"]') and dis('#pickQ button[data-n="-1"]'))
-    pk("T", "s4"); photo(4); ok("n=2: 결제 4개, 키링 추가 가능", "결제 수량 4개" in note() and not dis("#cAdd"), note())
+    go("?size=s&side=1&set=2&n=2&ono=TEST&t=q4"); pk("T", "s4"); ok("주문 수량까지 고정: '결제 옵션 바꾸기' 숨김", not page.locator("#pickOpen").is_visible() and "×2" in now(), now())
+    photo(4); ok("n=2: 결제 4개, 키링 추가 가능", "결제 수량 4개" in note() and not dis("#cAdd"), note())
     page.click("#cAdd"); page.wait_for_timeout(300); photo(1); ok("n=2: 둘째 키링도 2개, 더는 못 넣음", page.input_value("#qty") == "2" and "지금 4개" in note() and dis("#cAdd") and dis("#qPlus"), page.input_value("#qty") + " / " + note())
 
     # 3) 모든 모양을 눌러 사진까지 넣어 본다
@@ -156,7 +178,7 @@ with sync_playwright() as pw:
     for q, k, t in [("s", "T", "p1"), ("s", "T", "b1"), ("w", "W", "p1"), ("w", "W", "b1"), ("w", "W", "music"), ("w", "W", "insta")]:
         m = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True).new_page(); m.on("pageerror", lambda e: errs.append("m " + str(e)))
         m.route("**/script.google.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body='{"ok":false}'))
-        m.goto(U + f"?size={q}&side=1&set=1&ono=TEST&t=mm{q}{t}"); m.wait_for_timeout(900); m.tap(f'#pick .pk[data-k="{k}"][data-t="{t}"]'); m.wait_for_timeout(400)
+        m.goto(U + f"?size={q}&side=1&set=1&ono=TEST&t=mm{q}{t}"); m.wait_for_timeout(900); m.tap(f'#tplPick .pk[data-t="{t}"]'); m.wait_for_timeout(400)
         m.set_input_files("#fileCards", cuts[:1]); m.wait_for_timeout(1200); m.screenshot(path=os.path.join(out, f"n_휴대폰_{q}_{t}.png"))
         m.tap("#pvBtn"); m.wait_for_timeout(800); good = m.locator("#pvOk").is_visible() and not m.locator("#pvOk").is_disabled() and not m.locator("#pvWarn").is_visible()
         ok(f"휴대폰 {q}·{t}: 제작확정 직전까지", good); m.screenshot(path=os.path.join(out, f"n_휴대폰_{q}_{t}_미리보기.png")); m.context.close()
@@ -183,9 +205,9 @@ with sync_playwright() as pw:
     mob = lambda: b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True).new_page()
     m = mob(); m.on("pageerror", lambda e: errs.append("m " + str(e)))
     m.goto(U + "?size=w&side=2&set=2&ono=TEST&t=m"); m.wait_for_timeout(900); m.screenshot(path=os.path.join(out, "4_휴대폰_넓게.png"))
-    h = m.evaluate("document.querySelector('#pick .in').getBoundingClientRect().height"); ok("휴대폰: 창 높이", h < 1450, round(h))  # 꾸밈 틀 8장 추가(2026-12-09)로 기준 1150 → 1450
-    m.tap('#pick .pk[data-k="W"][data-t="lock"]'); m.wait_for_timeout(400); ok("휴대폰: 고르면 닫힘", not m.locator("#pick").is_visible())
-    ok("휴대폰: 머리줄 '모양 바꾸기' 보임", m.locator("#pickOpenH").is_visible()); m.screenshot(path=os.path.join(out, "5_휴대폰_편집.png"), full_page=True)
+    h = m.evaluate("document.querySelector('#tplPick .in').getBoundingClientRect().height"); ok("휴대폰: 창 높이", h < 1450, round(h))  # 꾸밈 틀 8장 추가(2026-12-09)로 기준 1150 → 1450
+    m.tap('#tplPick .pk[data-t="lock"]'); m.wait_for_timeout(400); ok("휴대폰: 고르면 닫힘", not m.locator("#tplPick").is_visible())
+    ok("휴대폰: 머리줄 '틀 바꾸기' 보임", m.locator("#tplOpenH").is_visible()); m.screenshot(path=os.path.join(out, "5_휴대폰_편집.png"), full_page=True)
     m2 = mob(); m2.goto(U + "?ono=TEST&t=m2"); m2.wait_for_timeout(900); m2.tap('#pickG button[data-g="L"][data-s="2"]'); m2.tap('#pickQ button[data-q="2"]'); m2.wait_for_timeout(300); m2.screenshot(path=os.path.join(out, "6_휴대폰_옵션없음.png"))
     b.close()
 print("오류:", errs); print("실패:", [n for n, c in res if not c], f"({sum(c for _, c in res)}/{len(res)})")
