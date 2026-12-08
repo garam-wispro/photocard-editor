@@ -9,7 +9,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, "pick"); os.makedirs(out, exist_ok=True)
 cuts = [os.path.join(here, "tpl", f"c{i}.jpg") for i in range(1, 7)]
 U = "http://localhost:8770/keyring/"
-N = {"": 1, "s4": 4, "s3": 3, "s2": 2, "g4": 4, "g6": 6, "music": 1, "insta": 1, "lock": 1, "p1": 1, "b1": 1}
+N = {"": 1, "s4": 4, "s3": 3, "s2": 2, "g4": 4, "g6": 6, "music": 1, "insta": 1, "lock": 1, "p1": 1, "b1": 1, "dStraw": 4, "dStar": 4, "dClassic": 4, "dButter": 1, "dCheck": 4, "dPola": 1, "dNap": 6}
 errs, res = [], []
 def ok(name, cond, extra=""):
     res.append((name, bool(cond))); print(("통과 " if cond else "실패 ") + name, extra)
@@ -31,12 +31,12 @@ with sync_playwright() as pw:
 
     # 1) 옵션이 없는 링크: 창이 먼저 뜨고, 옵션(크기·면·구성)을 다 고르기 전에는 못 고른다
     go("?ono=TEST&t=a")
-    ok("처음에 고르기 창이 뜬다", vis()); ok("카드 15장", page.locator("#pick .pk").count() == 15)
+    ok("처음에 고르기 창이 뜬다", vis()); ok("카드 23장", page.locator("#pick .pk").count() == 23)
     ok("옵션 단추 6개 + 구성 2개", page.locator("#pickG button").count() == 6 and page.locator("#pickQ .pq button").count() == 2)
     ok("닫기 단추 없음(처음)", not page.locator("#pickClose").is_visible())
     page.screenshot(path=os.path.join(out, "1_처음.png"))
     pk("W", "music"); ok("옵션 먼저 안내", "먼저" in msg() and vis(), msg())
-    chip("W", 2); ok("띠 카드가 흐려진다", page.locator('#pick .pk.dim').count() == 6)
+    chip("W", 2); ok("띠 카드가 흐려진다", page.locator('#pick .pk.dim').count() == 10)
     pk("W", "music"); ok("구성(1개·2개 세트)도 골라야 한다", "먼저" in msg() and vis(), msg())
     setq(1); pk("T", "s4"); ok("다른 크기 모양은 안 골라진다", "작게" in msg() and vis(), msg())
     pk("W", "music"); page.wait_for_timeout(400)
@@ -160,6 +160,18 @@ with sync_playwright() as pw:
         m.set_input_files("#fileCards", cuts[:1]); m.wait_for_timeout(1200); m.screenshot(path=os.path.join(out, f"n_휴대폰_{q}_{t}.png"))
         m.tap("#pvBtn"); m.wait_for_timeout(800); good = m.locator("#pvOk").is_visible() and not m.locator("#pvOk").is_disabled() and not m.locator("#pvWarn").is_visible()
         ok(f"휴대폰 {q}·{t}: 제작확정 직전까지", good); m.screenshot(path=os.path.join(out, f"n_휴대폰_{q}_{t}_미리보기.png")); m.context.close()
+    # 3d) 꾸밈 틀(2026-12-09): 딸기우유·별빛 파티·클래식·버터 한컷·체리 체크·폴라로이드·라벤더 6컷 — 사진 넣기, 기본 글씨, 저장 EPS
+    th = []
+    for q, k, ts in [("s", "T", ["dStraw", "dStar", "dClassic", "dButter"]), ("l", "T", ["dStraw", "dButter"]), ("w", "W", ["dCheck", "dButter", "dPola", "dNap"]), ("wl", "W", ["dCheck", "dPola", "dNap"])]:
+        for t in ts:
+            go(f"?size={q}&side=1&set=1&ono=TEST&t=d{q}{t}"); pk(k, t); page.wait_for_timeout(300); photo(N[t]); page.keyboard.press("Escape"); page.wait_for_timeout(300)
+            f = os.path.join(out, f"d_{q}_{t}.png"); page.screenshot(path=f, clip=page.locator("#cv").bounding_box()); th.append(f)
+    ok("꾸밈 틀 13가지 화면", len(th) == 13)
+    go("?size=w&side=1&set=1&ono=TEST&t=dck"); pk("W", "dCheck"); page.wait_for_timeout(300); L = lay(); ok("체리 체크: 기본 글씨", any("GIRLS CLUB" in x for x in L), L)
+    photo(4); page.click('#tplBg button[data-b="#1e3a5f"]'); page.wait_for_timeout(200); page.keyboard.press("Escape")
+    page.screenshot(path=os.path.join(out, "d_체리체크_남색.png"), clip=page.locator("#cv").bounding_box()); pv_ok("체리체크"); export("체리체크", (945, 1417))
+    go("?size=s&side=1&set=1&ono=TEST&t=dst"); pk("T", "dStraw"); page.wait_for_timeout(300); photo(4); edit("you & me", "서연 ♡ 민준"); page.keyboard.press("Escape")
+    t = export("딸기우유_작게", (591, 1772)); ok("딸기우유: 주문내역에 글씨", "서연 ♡ 민준" in t)
     # 4) 저장까지
     go("?size=w&side=1&set=1&ono=TEST&t=exp"); pk("W", "insta"); photo()
     page.click("#pvBtn"); page.wait_for_timeout(700); page.click("#pvOk"); page.fill("#oname", "시험")
@@ -171,7 +183,7 @@ with sync_playwright() as pw:
     mob = lambda: b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True).new_page()
     m = mob(); m.on("pageerror", lambda e: errs.append("m " + str(e)))
     m.goto(U + "?size=w&side=2&set=2&ono=TEST&t=m"); m.wait_for_timeout(900); m.screenshot(path=os.path.join(out, "4_휴대폰_넓게.png"))
-    h = m.evaluate("document.querySelector('#pick .in').getBoundingClientRect().height"); ok("휴대폰: 창 높이", h < 1150, round(h))
+    h = m.evaluate("document.querySelector('#pick .in').getBoundingClientRect().height"); ok("휴대폰: 창 높이", h < 1450, round(h))  # 꾸밈 틀 8장 추가(2026-12-09)로 기준 1150 → 1450
     m.tap('#pick .pk[data-k="W"][data-t="lock"]'); m.wait_for_timeout(400); ok("휴대폰: 고르면 닫힘", not m.locator("#pick").is_visible())
     ok("휴대폰: 머리줄 '모양 바꾸기' 보임", m.locator("#pickOpenH").is_visible()); m.screenshot(path=os.path.join(out, "5_휴대폰_편집.png"), full_page=True)
     m2 = mob(); m2.goto(U + "?ono=TEST&t=m2"); m2.wait_for_timeout(900); m2.tap('#pickG button[data-g="L"][data-s="2"]'); m2.tap('#pickQ button[data-q="2"]'); m2.wait_for_timeout(300); m2.screenshot(path=os.path.join(out, "6_휴대폰_옵션없음.png"))
