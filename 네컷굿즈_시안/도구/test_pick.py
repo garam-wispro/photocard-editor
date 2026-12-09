@@ -198,6 +198,7 @@ with sync_playwright() as pw:
     photo(); edit("12월 24일", "5월 5일 수요일"); edit("12:24", "09:30"); page.keyboard.press("Escape"); pv_ok("배경화면")
     # 3b-2) 글씨 틀(2026-12-09): 앞면은 틀 두 줄에 글씨 자리 고정, 뒷면은 글씨 방향(가로·세로)만 고른다
     go("?ono=TEST&o=KR-s-2-1&t=fold"); ok("테마: 칩 48개가 한눈에(더 보기 없음), 처음엔 '없음'", thm() == NTH and cnt("#themeMore") == 0 and thn() == "없음" and page.locator('#themeG button.on').get_attribute("data-th") == "", (thm(), thn()))
+    ok("이미지 추가하기는 키링 모양 바로 아래, 틀 위(2026-12-09 밤 대표 지시)", page.evaluate("(()=>{const y=s=>document.querySelector(s).getBoundingClientRect().top;return y('#shapeNow')<y('#addCards')&&y('#addCards')<y('#tplBox')&&y('#themeBox')<y('#pvBtn')})()"))
     ok("사진 넣기 전: 이미지 추가하기 단추가 첫 화면 안에 보임", page.locator("#addCards").bounding_box()["y"] < 900, page.locator("#addCards").bounding_box())
     go("?ono=TEST&o=KR-s-2-1&t=tx"); ok("글씨 추가 단추 · 인쇄 크기 안내 상자 없음", cnt("#addText") == 0 and cnt("#spec") == 0)
     names = page.locator("#tplG .tk span").all_inner_texts()
