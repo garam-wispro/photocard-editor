@@ -137,7 +137,7 @@ with sync_playwright() as pw:
     go("?size=w&ono=TEST&t=s0"); ok("크기만 실린 링크: 옵션 창이 뜨고 나머지는 고름", vis() and page.locator("#pickG button:disabled").count() == 4 and page.locator("#pickG button.on").count() == 0 and page.locator("#pickQ .pq button.on").count() == 0)
     gopt(); ok("크기만 실린 링크: 옵션 먼저 안내", vis() and "모두 골라" in msg(), msg())
     chip("W", 2); setq(1); gopt(); pk("W", "music"); photo()
-    page.click("#pvBtn"); page.wait_for_timeout(600); t = page.locator("#pvGrid h3").first.inner_text(); ok("양면인데 뒷면이 비면 경고", "뒷면 비어 있음" in t, t); page.click("#pvClose")
+    page.click("#pvBtn"); page.wait_for_timeout(600); t = page.locator("#pvGrid h3").first.inner_text(); ok("양면: 뒷면을 따로 안 만들면 앞면과 똑같이 인쇄(경고 없음)", "뒷면 비어 있음" not in t and "양면" in t and "뒷면(앞면과 같음)" in page.locator("#pvGrid figcaption").all_inner_texts(), (t, page.locator("#pvGrid figcaption").all_inner_texts())); page.click("#pvClose")
 
     # 2c) 2개 세트 고정: 수량 2로 시작하고 바꿀 수 없다. 접수 내역에 결제 옵션이 적힌다
     go("?size=l&side=1&set=2&ono=TEST&t=q2"); pk("T", "s2"); page.click("#pickOpen")
@@ -221,7 +221,15 @@ with sync_playwright() as pw:
     ok("네컷 → 두컷: 남는 사진 2장은 빠지고 2장만", sum("🖼" in x for x in lay()) == 2, lay()); page.screenshot(path=os.path.join(out, "t_앞면_두컷글씨.png"), clip=bb)
     # 뒷면: 틀·테마는 없고 '가로로 쓰기 / 세로로 쓰기'만
     page.click('#sideSeg button[data-side="back"]'); page.wait_for_timeout(300)
-    ok("뒷면: 틀·테마 칸 숨김, 뒷면 글씨 칸만", not page.locator("#tplBox").is_visible() and not page.locator("#themeBox").is_visible() and page.locator("#tvBox").is_visible() and cnt("#tvSeg button.on") == 0)
+    bmode = lambda: page.locator("#bkMode button.on").get_attribute("data-m") if cnt("#bkMode button.on") else None
+    ok("뒷면: 처음은 '똑같이 인쇄하기' — 틀·테마·배경색·글씨 방향 숨김, 항목 목록 비움", not page.locator("#tplBox").is_visible() and not page.locator("#themeBox").is_visible() and not page.locator("#tplBgBox").is_visible() and not page.locator("#tvDir").is_visible() and page.locator("#tvBox").is_visible() and bmode() == "same" and "앞면과 같음" in now() and lay() == [], (bmode(), now(), lay()))
+    ok("뒷면: 이미지 추가하기 대신 '앞면과 동일하게 꾸미기 / 글씨 쓰기' 두 단추", not page.locator("#addCards").is_visible() and not page.locator("#fileTypes").is_visible() and [x.replace("\n", " ") for x in page.locator("#bkMode button").all_inner_texts()] == ["앞면과 동일하게 꾸미기", "글씨 쓰기"], page.locator("#bkMode button").all_inner_texts())
+    th_h = page.locator('#thumbs canvas[data-s="front"]').first.bounding_box()["height"]; ok("목록 그림이 크다(높이 120px 이상)", th_h >= 120, th_h)
+    bb = page.locator("#cv").bounding_box()
+    f0 = shot(); page.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] * .3); page.mouse.down(); page.mouse.move(bb["x"] + bb["width"] / 2 + 60, bb["y"] + bb["height"] * .3 + 40, steps=4); page.mouse.up(); page.wait_for_timeout(200)
+    ok("뒷면(똑같이): 끌어도 앞면 그림이 안 움직인다", shot() == f0)
+    page.click('#bkMode button[data-m="text"]'); page.wait_for_timeout(400)
+    ok("뒷면: '글씨 적기'를 누르면 글씨 방향·배경색·뒷면 테마 칸이 보임", bmode() == "text" and page.locator("#tvDir").is_visible() and page.locator("#themeBox").is_visible() and thm() == 50 and thn() == "없음", (bmode(), thm(), thn()))
     page.click('#tvSeg button[data-v="0"]'); page.wait_for_timeout(400); L = lay()
     ok("뒷면 가로: 글씨 한 줄, 배경색 칸 보임", len(L) == 1 and "우리의 하루" in L[0] and "글씨 가로" in now() and page.locator("#tplBgBox").is_visible() and page.locator("#tvSeg button.on").get_attribute("data-v") == "0", (L, now()))
     ok("뒷면: 배경색 칸의 사진 넣기 안내는 숨김", not page.locator("#tplBgHint").is_visible())
@@ -233,8 +241,27 @@ with sync_playwright() as pw:
     a = shot(); cx, cy = bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2
     page.mouse.move(cx, cy); page.mouse.down(); page.mouse.move(cx - 40, cy - 100, steps=5); page.mouse.up(); page.mouse.click(bb["x"] + 20, bb["y"] + 20); page.wait_for_timeout(300)
     ok("뒷면: 글씨를 끌어도 자리가 그대로", shot() == a)
-    page.click('#sideSeg button[data-side="front"]'); page.wait_for_timeout(300); ok("앞면으로 오면 틀·테마 칸이 다시 보임", page.locator("#tplBox").is_visible() and page.locator("#themeBox").is_visible() and not page.locator("#tvBox").is_visible() and "두컷+글씨" in now(), now())
+    page.click('#sideSeg button[data-side="front"]'); page.wait_for_timeout(300); ok("앞면으로 오면 틀·테마 칸이 다시 보임", page.locator("#addCards").is_visible() and page.locator("#tplBox").is_visible() and page.locator("#themeBox").is_visible() and not page.locator("#tvBox").is_visible() and "두컷+글씨" in now(), now())
     pv_ok("앞글씨_뒷글씨"); t = export("앞글씨_뒷글씨", (591, 1772)); ok("주문내역에 앞·뒷면 글씨", "서연 ♡ 민준" in t and "2026.12.24" in t)
+    # 3b-3) 뒷면 테마(2026-12-09 밤): 글씨 테마 13종 + 그림 테마 36종, 세로로 써도 테마 유지, '똑같이 인쇄하기'로 돌아가기
+    go("?ono=TEST&o=KR-s-2-1&t=bkth"); pk("", "s4t"); photo(4); page.keyboard.press("Escape"); page.click('#sideSeg button[data-side="back"]'); page.wait_for_timeout(300); page.click('#bkMode button[data-m="text"]'); page.wait_for_timeout(300)
+    bks = []
+    for t, n, w in [("bLetter", 3, "To. 서연"), ("bName", 3, "HELLO"), ("bCal", 3, "DECEMBER"), ("bReceipt", 4, "RECEIPT"), ("q8", 2, "MERRY CHRISTMAS"), ("k10", 2, "D+100")]:
+        page.click(f'#themeG button[data-th="{t}"]'); page.wait_for_timeout(800 if t[0] in "kq" else 300); L = lay(); page.keyboard.press("Escape"); page.mouse.click(bb["x"] + 20, bb["y"] + 20); page.wait_for_timeout(200)
+        f = os.path.join(out, f"bk_{t}.png"); page.screenshot(path=f, clip=page.locator("#cv").bounding_box()); bks.append(f)
+        ok(f"뒷면 테마 {t}: 글씨 {n}줄", len(L) == n and any(w[:8] in x for x in L) and page.locator("#themeG button.on").get_attribute("data-th") == t and "글씨 가로" in now(), (L, now()))
+    edit("D+100", "D+365"); page.click('#tvSeg button[data-v="1"]'); page.wait_for_timeout(500); L = lay()
+    ok("뒷면 테마: 세로로 써도 테마·적은 글씨 그대로", "글씨 세로" in now() and thn() == "D+100" and any("D+365" in x for x in L), (now(), thn(), L)); page.keyboard.press("Escape"); page.screenshot(path=os.path.join(out, "bk_k10_세로.png"), clip=page.locator("#cv").bounding_box())
+    page.click('#sideSeg button[data-side="front"]'); page.wait_for_timeout(300); ok("앞면 테마 칩에는 뒷면 글씨 테마가 없다", thm() == NTH and cnt('#themeG button[data-th="bLetter"]') == 0, thm())
+    t = export("뒷면테마", (591, 1772)); ok("뒷면 테마: 주문내역에 뒷면 글씨, 양면", "D+365" in t and "양면" in t and "앞면과 같음" not in t, t[:300])
+    go("?ono=TEST&o=KR-s-2-1&t=bksame"); pk("", "s4t"); photo(4); page.keyboard.press("Escape"); page.click('#sideSeg button[data-side="back"]'); page.wait_for_timeout(300); page.click('#bkMode button[data-m="text"]'); page.wait_for_timeout(300)
+    page.click('#bkMode button[data-m="same"]'); page.wait_for_timeout(400)
+    ok("뒷면: '똑같이 인쇄하기'로 돌아가면 앞면 그림, 테마 칸 숨김", bmode() == "same" and not page.locator("#themeBox").is_visible() and lay() == [], (bmode(), lay()))
+    t = export("뒷면같게", (591, 1772)); z = zipfile.ZipFile(os.path.join(out, "n_뒷면같게.zip")); E = [n for n in z.namelist() if n.endswith(".eps")]
+    ok("뒷면 똑같이: 주문내역에 '뒷면은 앞면과 같음', 인쇄 파일 2개가 같은 그림", "뒷면은 앞면과 같음" in t and len(E) == 2 and z.read(E[0], pwd=b"123123") == z.read(E[1], pwd=b"123123"), (t[:300], E))
+    go("?ono=TEST&o=KR-s-2-1&t=bkph"); pk("", "s4t"); photo(4); page.keyboard.press("Escape"); page.click('#sideSeg button[data-side="back"]'); page.wait_for_timeout(300)
+    photo(); page.wait_for_timeout(300); ok("뒷면(똑같이)에서 사진을 넣으면 뒷면만 따로 — 앞면은 그대로", bmode() is None and sum("🖼" in x for x in lay()) == 1 and "한컷" in now(), (bmode(), lay(), now()))
+    page.click('#sideSeg button[data-side="front"]'); page.wait_for_timeout(300); ok("앞면 사진 4장 그대로", sum("🖼" in x for x in lay()) == 4, lay())
     go("?ono=TEST&o=KR-w-1-1&t=tw"); names = page.locator("#tplG .tk span").all_inner_texts()
     ok("넓게: 윗줄 한컷·두컷·네컷 2×2·6컷 / 아랫줄 +글씨(뮤직·인스타 등은 테마로)", names == ["한컷", "두컷", "네컷 2×2", "6컷", "한컷+글씨", "두컷+글씨", "네컷 2×2+글씨", "6컷+글씨"], names)
     pk("", "g6t"); photo(6); page.keyboard.press("Escape"); page.screenshot(path=os.path.join(out, "t_6컷글씨.png"), clip=page.locator("#cv").bounding_box()); pv_ok("6컷글씨")
