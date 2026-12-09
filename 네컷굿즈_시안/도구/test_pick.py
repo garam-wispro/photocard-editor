@@ -210,8 +210,9 @@ with sync_playwright() as pw:
     ok("이미지 추가하기는 키링 모양 바로 아래, 틀 위(2026-12-09 밤 대표 지시)", page.evaluate("(()=>{const y=s=>document.querySelector(s).getBoundingClientRect().top;return y('#shapeNow')<y('#addCards')&&y('#addCards')<y('#tplBox')&&y('#themeBox')<y('#pvBtn')})()"))
     ok("사진 넣기 전: 이미지 추가하기 단추가 첫 화면 안에 보임", page.locator("#addCards").bounding_box()["y"] < 900, page.locator("#addCards").bounding_box())
     go("?ono=TEST&o=KR-s-2-1&t=tx"); ok("글씨 추가 단추 · 인쇄 크기 안내 상자 없음", cnt("#addText") == 0 and cnt("#spec") == 0)
-    names = page.locator("#tplG .tk span").all_inner_texts()
-    ok("띠: 윗줄 한컷·두컷·세컷·네컷 / 아랫줄 +글씨", names == ["한컷", "두컷", "세컷", "네컷", "한컷+글씨", "두컷+글씨", "세컷+글씨", "네컷+글씨"], names)
+    names = [x.get_attribute("aria-label") for x in page.locator("#tplG .tk").all()]; ok("틀 카드에 이름 글씨 없음(그림만)", page.locator("#tplG .tk span").count() == 0 and "".join(page.locator("#tplG .tk").all_inner_texts()).strip() == "")
+    ids = [x.get_attribute("data-t") for x in page.locator("#tplG .tk").all()]; rows = page.locator("#tplG .tgL").all_inner_texts()
+    ok("띠: 윗줄 '글씨 O'(한컷·두컷·세컷·네컷) / 아랫줄 '글씨 X'", rows == ["글씨 O", "글씨 X"] and names == ["한컷+글씨", "두컷+글씨", "세컷+글씨", "네컷+글씨", "한컷", "두컷", "세컷", "네컷"] and ids == ["p1", "s2t", "s3t", "s4t", "", "s2", "s3", "s4"], (rows, names, ids))
     ok("앞면: 처음은 한컷, 뒷면 글씨 칸은 숨김", not page.locator("#tvBox").is_visible() and page.locator("#tplG .tk.on").get_attribute("data-t") == "")
     pk("", "s4"); photo(4); ok("네컷(글씨 없음): 글씨 없음", lay() and not any("✏" in x for x in lay()), lay())
     pk("", "s4t"); page.wait_for_timeout(300); T = [x for x in lay() if "✏" in x]
@@ -271,8 +272,9 @@ with sync_playwright() as pw:
     go("?ono=TEST&o=KR-s-2-1&t=bkph"); pk("", "s4t"); photo(4); page.keyboard.press("Escape"); page.click('#sideSeg button[data-side="back"]'); page.wait_for_timeout(300)
     photo(); page.wait_for_timeout(300); ok("뒷면(똑같이)에서 사진을 넣으면 뒷면만 따로 — 앞면은 그대로", bmode() is None and sum("🖼" in x for x in lay()) == 1 and "한컷" in now(), (bmode(), lay(), now()))
     page.click('#sideSeg button[data-side="front"]'); page.wait_for_timeout(300); ok("앞면 사진 4장 그대로", sum("🖼" in x for x in lay()) == 4, lay())
-    go("?ono=TEST&o=KR-w-1-1&t=tw"); names = page.locator("#tplG .tk span").all_inner_texts()
-    ok("넓게: 윗줄 한컷·두컷·네컷 2×2·6컷 / 아랫줄 +글씨(뮤직·인스타 등은 테마로)", names == ["한컷", "두컷", "네컷 2×2", "6컷", "한컷+글씨", "두컷+글씨", "네컷 2×2+글씨", "6컷+글씨"], names)
+    go("?ono=TEST&o=KR-w-1-1&t=tw"); names = [x.get_attribute("aria-label") for x in page.locator("#tplG .tk").all()]; ok("틀 카드에 이름 글씨 없음(그림만)", page.locator("#tplG .tk span").count() == 0 and "".join(page.locator("#tplG .tk").all_inner_texts()).strip() == "")
+    ids = [x.get_attribute("data-t") for x in page.locator("#tplG .tk").all()]
+    ok("넓게: 윗줄 '글씨 O' / 아랫줄 '글씨 X' — 한컷·두컷·네컷 2×2·6컷(뮤직·인스타 등은 테마로)", page.locator("#tplG .tgL").all_inner_texts() == ["글씨 O", "글씨 X"] and names == ["한컷+글씨", "두컷+글씨", "네컷 2×2+글씨", "6컷+글씨", "한컷", "두컷", "네컷 2×2", "6컷"] and ids == ["p1", "s2t", "g4t", "g6t", "", "s2", "g4", "g6"], (names, ids))
     pk("", "g6t"); photo(6); page.keyboard.press("Escape"); page.screenshot(path=os.path.join(out, "t_6컷글씨.png"), clip=page.locator("#cv").bounding_box()); pv_ok("6컷글씨")
     # 3c) 새 틀을 휴대폰 폭에서: 고르기 → 사진 → 미리보기 → 제작확정 직전
     for q, k, t in [("s", "T", "p1"), ("w", "W", "p1"), ("w", "W", "b1"), ("w", "W", "music"), ("w", "W", "insta")]:
