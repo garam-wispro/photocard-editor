@@ -51,6 +51,12 @@ with sync_playwright() as pw:
     ok("옵션 단추 6개 + 구성 2개", page.locator("#pickG button").count() == 6 and page.locator("#pickQ .pq button").count() == 2)
     cards = page.evaluate("""() => [...document.querySelectorAll('#pickG button,#pickQ .pq button')].map(b => { const c = b.querySelector('canvas'), t = b.querySelector('b'); return c && t && c.height > 60 && c.getBoundingClientRect().bottom <= t.getBoundingClientRect().top + 1 && b.querySelectorAll('small').length >= 1 })""")
     ok("옵션 카드 8장 모두 위에 그림, 아래에 내용", len(cards) == 8 and all(cards), cards)
+    fits = lambda pg: pg.evaluate("(() => { const P = document.querySelector('#pick'); return [P.scrollHeight, P.clientHeight] })()")
+    f1 = fits(page); ok("옵션 창이 스크롤 없이 한 화면에 들어옴(PC)", f1[0] <= f1[1], f1)
+    for vw, vh in ((390, 844), (390, 690), (360, 640)):
+        mp = b.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=2).new_page(); mp.goto(U + "?ono=TEST&t=fit%d" % vh); mp.wait_for_selector("#pick:not([hidden])"); mp.wait_for_timeout(500)
+        f2 = fits(mp); mp.click('#pickG button[data-g="L"][data-s="2"]'); mp.click('#pickQ button[data-q="2"]'); mp.wait_for_timeout(200); f3 = fits(mp)
+        ok(f"옵션 창이 한 화면에 들어옴(휴대폰 {vw}x{vh}, 고른 뒤에도)", f2[0] <= f2[1] and f3[0] <= f3[1], (f2, f3)); mp.context.close()
     ok("옵션 카드 이름·크기·인쇄면 표기", page.locator('#pickG button[data-g="S"][data-s="2"]').inner_text().split() == ["작게", "·", "양면", "25×75mm", "앞·뒤", "모두", "인쇄"], page.locator('#pickG button[data-g="S"][data-s="2"]').inner_text())
     ok("닫기 단추 없음(처음)", not page.locator("#pickClose").is_visible())
     page.screenshot(path=os.path.join(out, "1_처음.png"))
