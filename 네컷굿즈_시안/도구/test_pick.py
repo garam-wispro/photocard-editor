@@ -26,7 +26,9 @@ with sync_playwright() as pw:
     tg = lambda: cnt("#tplG .tk"); thm = lambda: cnt("#themeG .tk")  # 왼쪽 패널의 틀 · 테마 카드 수
     gopt = lambda: page.click("#pickGo")
     def pk(k, t):  # k(띠·넓게)는 예전 창의 구분이라 쓰지 않는다. 왼쪽 패널의 틀·테마 카드를 누른다
-        page.click(f'#left .tk[data-t="{t}"]')
+        c = page.locator(f'#left .tk[data-t="{t}"]')
+        if not c.is_visible() and page.locator("#themeMore").is_visible(): page.click("#themeMore")  # 접힌 테마는 '테마 더 보기'로 펼친 뒤 누른다
+        c.click()
     chip = lambda g, s: page.click(f'#pickG button[data-g="{g}"][data-s="{s}"]')
     setq = lambda q: page.click(f'#pickQ button[data-q="{q}"]')
     go = lambda q: (page.goto(U + q), page.wait_for_timeout(900))
@@ -184,6 +186,11 @@ with sync_playwright() as pw:
     go("?size=w&side=1&set=1&ono=TEST&t=nlo"); pk("W", "lock"); page.wait_for_timeout(300); L = lay(); ok("배경화면: 날짜·시간 두 줄", len(L) == 2, L)
     photo(); edit("12월 24일", "5월 5일 수요일"); edit("12:24", "09:30"); page.keyboard.press("Escape"); pv_ok("배경화면")
     # 3b-2) 글씨 틀(2026-12-09): 앞면은 틀 두 줄에 글씨 자리 고정, 뒷면은 글씨 방향(가로·세로)만 고른다
+    go("?ono=TEST&o=KR-s-2-1&t=fold"); n0 = page.locator("#themeG .tk:visible").count(); alln = cnt("#themeG .tk")
+    ok("테마: 처음엔 두 줄(8개)만, '테마 더 보기'로 펼침", n0 == 8 and alln > 8 and "더 보기" in page.locator("#themeMore").inner_text(), (n0, alln))
+    page.click("#themeMore"); ok("테마 펼침: 전부 보이고 단추는 '테마 접기'", page.locator("#themeG .tk:visible").count() == alln and page.locator("#themeMore").inner_text() == "테마 접기")
+    page.click("#themeMore"); ok("테마 접기: 다시 8개", page.locator("#themeG .tk:visible").count() == 8)
+    ok("사진 넣기 전: 이미지 추가하기 단추가 첫 화면 안에 보임", page.locator("#addCards").bounding_box()["y"] < 900, page.locator("#addCards").bounding_box())
     go("?ono=TEST&o=KR-s-2-1&t=tx"); ok("글씨 추가 단추 · 인쇄 크기 안내 상자 없음", cnt("#addText") == 0 and cnt("#spec") == 0)
     names = page.locator("#tplG .tk span").all_inner_texts()
     ok("띠: 윗줄 한컷·두컷·세컷·네컷 / 아랫줄 +글씨", names == ["한컷", "두컷", "세컷", "네컷", "한컷+글씨", "두컷+글씨", "세컷+글씨", "네컷+글씨"], names)
