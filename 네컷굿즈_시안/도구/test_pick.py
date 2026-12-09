@@ -101,6 +101,10 @@ with sync_playwright() as pw:
     # 2a) 알림톡 링크의 옵션 관리 코드(?o=KR-크기-면-구성)
     go("?ono=TEST&o=KR-w-2-2&n=1&t=o1"); ok("o=KR-w-2-2: 바로 시작, 넓게·양면·2개 세트", (not vis()) and all(x in now() for x in ("넓게", "양면", "2개 세트")), now())
     ok("옵션이 다 실려 오면 '결제 옵션 바꾸기' 숨김, 처음은 한컷", not page.locator("#pickOpen").is_visible() and "한컷" in now() and "+" not in now(), now())
+    go("?ono=2026120912345678-KR-l-2-1&t=o3")  # 알림톡 링크: 주문번호 뒤에 옵션 관리 코드가 붙어 온다
+    ok("ono=주문번호-KR-l-2-1: 바로 시작, 크게·양면·1개", (not vis()) and all(x in now() for x in ("크게", "양면", "1개")), now())
+    ok("ono=주문번호-옵션코드: 주문번호 칸에는 번호만", page.input_value("#ono") == "2026120912345678", page.input_value("#ono"))
+    go("?ono=2026120912345678&t=o4"); ok("ono=주문번호만: 옵션 창이 먼저, 주문번호 그대로", vis() and page.input_value("#ono") == "2026120912345678", page.input_value("#ono"))
     go("?ono=TEST&o=KR-s-1-1&t=o2"); pk("", "s4"); page.wait_for_timeout(300)
     ok("o=KR-s-1-1: 작게·단면·1개·네컷", all(x in now() for x in ("25×75", "단면", "1개", "네컷")) and not page.locator("#sideSeg").is_visible() and page.locator("#pickOpen").is_visible(), now())
     go("?ono=TEST&o=이상한값&t=o3"); ok("o= 값이 이상하면 옵션 창부터", vis())
