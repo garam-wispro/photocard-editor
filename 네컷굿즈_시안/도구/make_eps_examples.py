@@ -27,7 +27,7 @@ with sync_playwright() as pw:
         if back:
             page.click('#sideSeg button[data-side="back"]'); page.wait_for_timeout(400)
             page.set_input_files("#fileCards", [photos[4]]); page.wait_for_timeout(1500)
-        page.click("#pvBtn"); page.wait_for_timeout(800); page.click("#pvOk"); page.wait_for_timeout(300); page.fill("#oname", "예시")
+        page.click("#saveBtn"); page.wait_for_timeout(800); page.click("#pvOk"); page.wait_for_timeout(300); page.fill("#oname", "예시")
         with page.expect_download(timeout=120000) as dl: page.click("#expAll")
         z = zipfile.ZipFile(io.BytesIO(open(dl.value.path(), "rb").read()))
         for n in sorted(z.namelist()):

@@ -13,7 +13,7 @@ with sync_playwright() as pw:
         page.goto(f"http://localhost:8770/keyring/?size={size}&side=1&set=1&ono=EPS-{size}"); page.wait_for_timeout(1000)
         page.click(f'#pick .pk[data-k="{k}"][data-t="{t}"]'); page.wait_for_timeout(400)
         page.set_input_files("#fileCards", [os.path.join(here, "tpl", "c1.jpg")]); page.wait_for_timeout(1200)
-        page.click("#pvBtn"); page.wait_for_timeout(700); page.click("#pvOk"); page.wait_for_timeout(300)
+        page.click("#saveBtn"); page.wait_for_timeout(700); page.click("#pvOk"); page.wait_for_timeout(300)
         page.fill("#oname", "시험")
         with page.expect_download(timeout=90000) as dl:
             page.click("#expAll")
