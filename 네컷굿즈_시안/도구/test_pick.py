@@ -10,6 +10,7 @@ out = os.path.join(here, "pick"); os.makedirs(out, exist_ok=True)
 cuts = [os.path.join(here, "tpl", f"c{i}.jpg") for i in range(1, 7)]
 U = "http://localhost:8770/keyring/"
 N = {"": 1, "s4": 4, "s3": 3, "s2": 2, "g4": 4, "g6": 6, "music": 1, "insta": 1, "lock": 1, "p1": 1, "b1": 1, "dStraw": 4, "dStar": 4, "dClassic": 4, "dButter": 1, "dCheck": 4, "dPola": 1, "dNap": 6, "s4t": 4, "s4v": 4, "s2v": 2}
+N.update({"k31": 4, "k17": 4, "k2": 4, "k23": 1, "k6": 3, "k9": 4, "k28": 1, "k8": 3, "k22": 4, "k33": 6, "k10": 4, "k30": 4, "k3": 3, "k7": 2, "k5": 2, "k20": 6, "k25": 4, "k16": 3, "k24": 1, "k4": 2})  # 그림 꾸밈 틀 20종의 사진 칸 수
 errs, res = [], []
 def ok(name, cond, extra=""):
     res.append((name, bool(cond))); print(("통과 " if cond else "실패 ") + name, extra)
@@ -43,7 +44,7 @@ with sync_playwright() as pw:
     chip("W", 2); gopt(); ok("구성(1개·2개 세트)도 골라야 한다", "모두 골라" in msg() and vis(), msg())
     setq(1); gopt(); page.wait_for_timeout(400); ok("옵션을 고르면 바로 에디터", not vis())
     ok("결제 옵션 바꾸기: 왼쪽 맨 위, 색 단추", page.evaluate("(()=>{const b=document.querySelector('#left').firstElementChild;return b.id==='pickOpen'&&b.classList.contains('pri')})()"))
-    ok("넓게: 틀 8장(두 줄) + 테마 8장이 왼쪽 패널에", tg() == 8 and thm() == 8 and page.locator("#themeBox").is_visible(), (tg(), thm()))
+    ok("넓게: 틀 8장(두 줄) + 테마 15장이 왼쪽 패널에", tg() == 8 and thm() == 15 and page.locator("#themeBox").is_visible(), (tg(), thm()))
     ok("넓게: 띠 전용 틀·테마는 안 보인다", cnt('#left .tk[data-t="s4"]') == 0 and cnt('#left .tk[data-t="dStraw"]') == 0)
     page.screenshot(path=os.path.join(out, "1b_틀고르기_넓게.png"))
     pk("W", "music"); page.wait_for_timeout(400)
@@ -75,7 +76,7 @@ with sync_playwright() as pw:
     page.click('#sideSeg button[data-side="back"]'); photo(); ok("양면으로 집계", "양면 3개" in page.locator("#sum").inner_text(), page.locator("#sum").inner_text())
     page.click("#pickOpen"); chip("L", 1); gopt(); page.wait_for_timeout(400)
     ok("크기를 바꾸면 못 쓰는 틀은 빠진다", all(x in now() for x in ("35×105", "단면", "한컷")), now())
-    ok("크게: 틀 8장(두 줄) + 테마 5장, 넓게 전용은 안 보인다", tg() == 8 and thm() == 5 and cnt('#left .tk[data-t="insta"]') == 0 and cnt('#left .tk[data-t="g6"]') == 0, (tg(), thm()))
+    ok("크게: 틀 8장(두 줄) + 테마 20장, 넓게 전용은 안 보인다", tg() == 8 and thm() == 20 and cnt('#left .tk[data-t="insta"]') == 0 and cnt('#left .tk[data-t="g6"]') == 0, (tg(), thm()))
     page.screenshot(path=os.path.join(out, "1c_틀고르기_크게.png"))
     pk("T", "s3"); page.wait_for_timeout(400); ok("옵션 바꿔 고르기(크게·단면·세컷)", all(x in now() for x in ("35×105", "단면", "세컷")), now())
     ok("단면: 뒷면 단추·공통 뒷면 숨김", not page.locator("#sideSeg").is_visible() and not page.locator("#commonBack").is_visible())
@@ -88,7 +89,7 @@ with sync_playwright() as pw:
     page.screenshot(path=os.path.join(out, "2b_단면.png"))
 
     # 2) 옵션이 모두 실린 링크: 옵션 창 없이 바로 에디터(틀 고르기 창), 그 크기의 틀만, 옵션은 고정
-    for q, g, mm, n, good, bad in [("l", "L", "35×105", 13, "s4", "lock"), ("w", "W", "40×60", 16, "lock", "s4"), ("s", "S", "25×75", 13, "", "g6"), ("wl", "W", "60×40", 16, "g6", "s4")]:
+    for q, g, mm, n, good, bad in [("l", "L", "35×105", 28, "s4", "lock"), ("w", "W", "40×60", 23, "lock", "s4"), ("s", "S", "25×75", 28, "", "g6"), ("wl", "W", "60×40", 23, "g6", "s4")]:
         go(f"?size={q}&side=2&set=1&ono=TEST&t=k{q}")
         ok(f"size={q}: 옵션 창 없이 바로 에디터", not vis())
         ok(f"size={q}: 그 크기 틀·테마 {n}장만", cnt("#left .tk") == n and cnt(f'#left .tk[data-t="{bad}"]') == 0, cnt("#left .tk"))
@@ -232,6 +233,15 @@ with sync_playwright() as pw:
             go(f"?size={q}&side=1&set=1&ono=TEST&t=d{q}{t}"); pk(k, t); page.wait_for_timeout(300); photo(N[t]); page.keyboard.press("Escape"); page.wait_for_timeout(300)
             f = os.path.join(out, f"d_{q}_{t}.png"); page.screenshot(path=f, clip=page.locator("#cv").bounding_box()); th.append(f)
     ok("꾸밈 틀 13가지 화면", len(th) == 13)
+    # 3e) 그림 꾸밈 틀 20종(33 회의, 2026-12-09): 스티커가 다 불러와진 뒤 화면
+    th2 = []
+    for q, k, ts in [("s", "T", ['k31', 'k17', 'k2', 'k23', 'k6', 'k9', 'k28', 'k8', 'k22', 'k30', 'k3', 'k7', 'k5', 'k16', 'k4']), ("w", "W", ['k23', 'k28', 'k33', 'k10', 'k20', 'k25', 'k24']), ("wl", "W", ['k23', 'k28', 'k33', 'k10', 'k20', 'k25', 'k24'])]:
+        for t in ts:
+            go(f"?size={q}&side=1&set=1&ono=TEST&t=e{q}{t}"); pk(k, t); page.wait_for_timeout(300); photo(N[t]); page.keyboard.press("Escape"); page.wait_for_timeout(700)
+            f = os.path.join(out, f"e_{q}_{t}.png"); page.screenshot(path=f, clip=page.locator("#cv").bounding_box()); th2.append(f)
+    ok("그림 꾸밈 틀 화면 29가지", len(th2) == 29)
+    go("?size=w&side=1&set=1&ono=TEST&t=ek10"); pk("W", "k10"); page.wait_for_timeout(300); photo(4); page.wait_for_timeout(500); export("디데이", (945, 1417))
+    go("?size=s&side=1&set=1&ono=TEST&t=ek31"); pk("T", "k31"); page.wait_for_timeout(300); photo(4); page.wait_for_timeout(500); export("귤바구니_작게", (591, 1772))
     go("?size=w&side=1&set=1&ono=TEST&t=dck"); pk("W", "dCheck"); page.wait_for_timeout(300); L = lay(); ok("체리 체크: 기본 글씨", any("GIRLS CLUB" in x for x in L), L)
     photo(4); page.click('#tplBg button[data-b="#1e3a5f"]'); page.wait_for_timeout(200); page.keyboard.press("Escape")
     page.screenshot(path=os.path.join(out, "d_체리체크_남색.png"), clip=page.locator("#cv").bounding_box()); pv_ok("체리체크"); export("체리체크", (945, 1417))

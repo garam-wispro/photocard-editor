@@ -1,5 +1,5 @@
 # 초록 배경(#00FF00) 스티커 모음 그림에서 장식을 낱개로 잘라 배경 투명 PNG로 저장한다.
-# usage: python cut_stickers.py <sheet.png> <out_dir> <prefix>
+# usage: python cut_stickers.py <sheet.png> <out_dir> <prefix> [3x2]
 # 결과: <prefix>_01.png … 와 번호를 적은 한눈에 보기(<prefix>_번호.jpg)
 import sys, os
 import numpy as np
@@ -28,10 +28,20 @@ for i, sl in enumerate(objs):
     al = (alpha[y0:y1, x0:x1] * sel * 255).astype(np.uint8)
     rgba = np.dstack([rgb[y0:y1, x0:x1].astype(np.uint8), al])
     kept.append(((y0 + y1) / 2, (x0 + x1) / 2, rgba, (x0, y0, x1, y1)))
-kept.sort(key=lambda k: (round(k[0] / 120), k[1]))
+if len(sys.argv) > 4:   # 격자 모드(예: 3x2): 칸마다 조각을 하나로 묶어 칸 순서(왼쪽 위부터)로 번호를 매긴다
+    gc, gr = map(int, sys.argv[4].split("x")); cells = {}
+    for cy, cx, rgba, box in kept:
+        k = int(cy * gr // H) * gc + int(cx * gc // W); cells.setdefault(k, []).append(box)
+    kept = []
+    for k in sorted(cells):
+        x0 = min(b[0] for b in cells[k]); y0 = min(b[1] for b in cells[k]); x1 = max(b[2] for b in cells[k]); y1 = max(b[3] for b in cells[k])
+        al = (alpha[y0:y1, x0:x1] * (lab[y0:y1, x0:x1] > 0) * 255).astype(np.uint8)
+        kept.append((k + 1, 0, np.dstack([rgb[y0:y1, x0:x1].astype(np.uint8), al]), (x0, y0, x1, y1)))  # 첫 칸 = 칸 번호
+else: kept.sort(key=lambda k: (round(k[0] / 120), k[1]))
 sheet = im.copy(); d = ImageDraw.Draw(sheet)
-for j, (_, _, rgba, box) in enumerate(kept, 1):
-    Image.fromarray(rgba).save(os.path.join(out, f"{pre}_{j:02d}.png"))
+for j, (c0, _, rgba, box) in enumerate(kept, 1):
+    if len(sys.argv) > 4: j = c0
+    Image.fromarray(rgba).save(os.path.join(out, f"{pre}_{j}.png" if len(sys.argv) > 4 else f"{pre}_{j:02d}.png"))
     d.rectangle(box, outline=(0, 0, 0), width=3); d.text((box[0] + 6, box[1] + 4), str(j), fill=(0, 0, 0))
 sheet.save(os.path.join(out, f"{pre}_번호.jpg"), quality=88)
 print(pre, len(kept), [k[2].shape[:2] for k in kept])
