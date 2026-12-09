@@ -178,33 +178,45 @@ with sync_playwright() as pw:
     page.screenshot(path=os.path.join(out, "n_insta_편집.png"), clip=page.locator("#cv").bounding_box()); pv_ok("인스타"); export("인스타", (945, 1417))
     go("?size=w&side=1&set=1&ono=TEST&t=nlo"); pk("W", "lock"); page.wait_for_timeout(300); L = lay(); ok("배경화면: 날짜·시간 두 줄", len(L) == 2, L)
     photo(); edit("12월 24일", "5월 5일 수요일"); edit("12:24", "09:30"); page.keyboard.press("Escape"); pv_ok("배경화면")
-    # 3b-2) 글씨 틀(2026-12-09): 틀 두 줄, 글씨 자리 고정, 방향(가로·세로)만 고른다
-    go("?ono=TEST&o=KR-s-1-1&t=tx"); ok("글씨 추가 단추 · 인쇄 크기 안내 상자 없음", cnt("#addText") == 0 and cnt("#spec") == 0)
+    # 3b-2) 글씨 틀(2026-12-09): 앞면은 틀 두 줄에 글씨 자리 고정, 뒷면은 글씨 방향(가로·세로)만 고른다
+    go("?ono=TEST&o=KR-s-2-1&t=tx"); ok("글씨 추가 단추 · 인쇄 크기 안내 상자 없음", cnt("#addText") == 0 and cnt("#spec") == 0)
     names = page.locator("#tplG .tk span").all_inner_texts()
     ok("띠: 윗줄 한컷·두컷·세컷·네컷 / 아랫줄 +글씨", names == ["한컷", "두컷", "세컷", "네컷", "한컷+글씨", "두컷+글씨", "세컷+글씨", "네컷+글씨"], names)
-    ok("처음(한컷)엔 글씨 방향 칸 숨김", not page.locator("#tvBox").is_visible() and page.locator("#tplG .tk.on").get_attribute("data-t") == "")
-    pk("", "s4"); photo(4); ok("네컷(글씨 없음): 글씨 없고 방향 칸 숨김", lay() and not any("✏" in x for x in lay()) and not page.locator("#tvBox").is_visible(), lay())
+    ok("앞면: 처음은 한컷, 뒷면 글씨 칸은 숨김", not page.locator("#tvBox").is_visible() and page.locator("#tplG .tk.on").get_attribute("data-t") == "")
+    pk("", "s4"); photo(4); ok("네컷(글씨 없음): 글씨 없음", lay() and not any("✏" in x for x in lay()), lay())
     pk("", "s4t"); page.wait_for_timeout(300); T = [x for x in lay() if "✏" in x]
-    ok("네컷+글씨: 사진 4장 그대로, 글씨 한 줄, 방향 칸(가로)", len(lay()) == 5 and len(T) == 1 and "우리의 하루" in T[0] and page.locator("#tvSeg button.on").get_attribute("data-v") == "0", lay())
-    edit("우리의 하루", "서연 ♡ 민준"); page.keyboard.press("Escape"); page.screenshot(path=os.path.join(out, "t_네컷글씨_가로.png"), clip=page.locator("#cv").bounding_box())
-    bb = page.locator("#cv").bounding_box(); shot = lambda: page.screenshot(clip=bb)
-    page.click('#tvSeg button[data-v="1"]'); page.wait_for_timeout(500); page.keyboard.press("Escape"); T = [x for x in lay() if "✏" in x]
-    ok("세로로 바꿔도 적은 글씨 그대로", len(T) == 1 and "서연" in T[0] and page.locator("#tplG .tk.on").get_attribute("data-t") == "s4v" and "네컷+글씨" in now(), (T, now()))
-    page.screenshot(path=os.path.join(out, "t_네컷글씨_세로.png"), clip=bb); page.screenshot(path=os.path.join(out, "t_네컷글씨_세로_화면.png"))
-    a = shot(); im = Image.open(io.BytesIO(a)).convert("RGB"); px = im.load()  # 검은 배경(틀)의 범위를 찾아 오른쪽 글씨 띠만 끌어 본다(사진 칸은 건드리지 않게)
+    ok("네컷+글씨: 사진 4장 그대로, 글씨 한 줄, 앞면엔 방향 칸 없음", len(lay()) == 5 and len(T) == 1 and "우리의 하루" in T[0] and not page.locator("#tvBox").is_visible(), lay())
+    edit("우리의 하루", "서연 ♡ 민준"); page.keyboard.press("Escape"); bb = page.locator("#cv").bounding_box(); shot = lambda: page.screenshot(clip=bb)
+    page.screenshot(path=os.path.join(out, "t_앞면_네컷글씨.png"), clip=bb); page.screenshot(path=os.path.join(out, "t_앞면_네컷글씨_화면.png"))
+    a = shot(); im = Image.open(io.BytesIO(a)).convert("RGB"); px = im.load()  # 검은 배경(틀)의 범위를 찾아 아래 글씨 띠만 끌어 본다(사진 칸은 건드리지 않게)
     dark = lambda x, y: max(px[x, y]) < 40
     xs = [x for x in range(im.width) if sum(dark(x, y) for y in range(0, im.height, 2)) > 40]; ys = [y for y in range(im.height) if sum(dark(x, y) for x in range(0, im.width, 2)) > 8]
     k = im.width / bb["width"]; x0, x1, y0, y1 = xs[0] / k, xs[-1] / k, ys[0] / k, ys[-1] / k
-    for f in (.86, .9, .94):
-        sx, sy = bb["x"] + x0 + (x1 - x0) * f, bb["y"] + (y0 + y1) / 2
-        page.mouse.move(sx, sy); page.mouse.down(); page.mouse.move(sx - 40, sy - 90, steps=5); page.mouse.up()
-    page.keyboard.press("Escape"); page.wait_for_timeout(300); ok("글씨 띠를 끌어도 글씨 자리가 그대로", shot() == a, (round(x0), round(x1), round(y0), round(y1)))
-    pk("", "s2v"); page.wait_for_timeout(300); T = [x for x in lay() if "✏" in x]; ok("컷 수를 바꿔도 세로·글씨 유지", "두컷+글씨" in now() and len(T) == 1 and "서연" in T[0] and page.locator("#tvSeg button.on").get_attribute("data-v") == "1", (now(), T))
-    pk("", "s4v"); page.wait_for_timeout(300); pv_ok("네컷글씨_세로"); t = export("네컷글씨_세로", (591, 1772)); ok("네컷+글씨 세로: 주문내역에 글씨", "서연 ♡ 민준" in t)
+    for f in (.35, .5, .65):
+        sx, sy = bb["x"] + x0 + (x1 - x0) * f, bb["y"] + y0 + (y1 - y0) * .967
+        page.mouse.move(sx, sy); page.mouse.down(); page.mouse.move(sx + 30, sy - 120, steps=5); page.mouse.up()
+    page.keyboard.press("Escape"); page.wait_for_timeout(300); ok("앞면: 글씨를 끌어도 자리가 그대로", shot() == a, (round(x0), round(x1), round(y0), round(y1)))
+    pk("", "s2t"); page.wait_for_timeout(300); T = [x for x in lay() if "✏" in x]; ok("컷 수를 바꿔도 적은 글씨 그대로", "두컷+글씨" in now() and len(T) == 1 and "서연" in T[0], (now(), T))
+    ok("네컷 → 두컷: 남는 사진 2장은 빠지고 2장만", sum("🖼" in x for x in lay()) == 2, lay()); page.screenshot(path=os.path.join(out, "t_앞면_두컷글씨.png"), clip=bb)
+    # 뒷면: 틀·테마는 없고 '가로로 쓰기 / 세로로 쓰기'만
+    page.click('#sideSeg button[data-side="back"]'); page.wait_for_timeout(300)
+    ok("뒷면: 틀·테마 칸 숨김, 뒷면 글씨 칸만", not page.locator("#tplBox").is_visible() and not page.locator("#themeBox").is_visible() and page.locator("#tvBox").is_visible() and cnt("#tvSeg button.on") == 0)
+    page.click('#tvSeg button[data-v="0"]'); page.wait_for_timeout(400); L = lay()
+    ok("뒷면 가로: 글씨 한 줄, 배경색 칸 보임", len(L) == 1 and "우리의 하루" in L[0] and "글씨 가로" in now() and page.locator("#tplBgBox").is_visible() and page.locator("#tvSeg button.on").get_attribute("data-v") == "0", (L, now()))
+    ok("뒷면: 배경색 칸의 사진 넣기 안내는 숨김", not page.locator("#tplBgHint").is_visible())
+    edit("우리의 하루", "2026.12.24"); page.click('#tplBg button[data-b="#fce7f3"]'); page.wait_for_timeout(200); page.keyboard.press("Escape")
+    page.screenshot(path=os.path.join(out, "t_뒷면_가로.png"), clip=bb)
+    page.click('#tvSeg button[data-v="1"]'); page.wait_for_timeout(500); L = lay()
+    ok("뒷면 세로: 적은 글씨·배경색 그대로", len(L) == 1 and "2026.12.24" in L[0] and "글씨 세로" in now() and page.locator('#tplBg button.on').get_attribute("data-b") == "#fce7f3", (L, now()))
+    page.keyboard.press("Escape"); page.mouse.click(bb["x"] + 20, bb["y"] + 20); page.wait_for_timeout(200); page.screenshot(path=os.path.join(out, "t_뒷면_세로.png"), clip=bb); page.screenshot(path=os.path.join(out, "t_뒷면_세로_화면.png"))
+    a = shot(); cx, cy = bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2
+    page.mouse.move(cx, cy); page.mouse.down(); page.mouse.move(cx - 40, cy - 100, steps=5); page.mouse.up(); page.mouse.click(bb["x"] + 20, bb["y"] + 20); page.wait_for_timeout(300)
+    ok("뒷면: 글씨를 끌어도 자리가 그대로", shot() == a)
+    page.click('#sideSeg button[data-side="front"]'); page.wait_for_timeout(300); ok("앞면으로 오면 틀·테마 칸이 다시 보임", page.locator("#tplBox").is_visible() and page.locator("#themeBox").is_visible() and not page.locator("#tvBox").is_visible() and "두컷+글씨" in now(), now())
+    pv_ok("앞글씨_뒷글씨"); t = export("앞글씨_뒷글씨", (591, 1772)); ok("주문내역에 앞·뒷면 글씨", "서연 ♡ 민준" in t and "2026.12.24" in t)
     go("?ono=TEST&o=KR-w-1-1&t=tw"); names = page.locator("#tplG .tk span").all_inner_texts()
     ok("넓게: 윗줄 한컷·두컷·네컷 2×2·6컷 / 아랫줄 +글씨", names == ["한컷", "두컷", "네컷 2×2", "6컷", "한컷+글씨", "두컷+글씨", "네컷 2×2+글씨", "6컷+글씨"], names)
-    pk("", "g6t"); photo(6); page.click('#tvSeg button[data-v="1"]'); page.wait_for_timeout(400); page.keyboard.press("Escape")
-    page.screenshot(path=os.path.join(out, "t_6컷글씨_세로.png"), clip=page.locator("#cv").bounding_box()); pv_ok("6컷글씨_세로")
+    pk("", "g6t"); photo(6); page.keyboard.press("Escape"); page.screenshot(path=os.path.join(out, "t_6컷글씨.png"), clip=page.locator("#cv").bounding_box()); pv_ok("6컷글씨")
     # 3c) 새 틀을 휴대폰 폭에서: 고르기 → 사진 → 미리보기 → 제작확정 직전
     for q, k, t in [("s", "T", "p1"), ("s", "T", "b1"), ("w", "W", "p1"), ("w", "W", "b1"), ("w", "W", "music"), ("w", "W", "insta")]:
         m = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True).new_page(); m.on("pageerror", lambda e: errs.append("m " + str(e)))
