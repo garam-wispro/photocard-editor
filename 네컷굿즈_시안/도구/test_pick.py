@@ -57,7 +57,7 @@ with sync_playwright() as pw:
         mp = b.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=2).new_page(); mp.goto(U + "?ono=TEST&t=fit%d" % vh); mp.wait_for_selector("#pick:not([hidden])"); mp.wait_for_timeout(500)
         f2 = fits(mp); mp.click('#pickG button[data-g="L"][data-s="2"]'); mp.click('#pickQ button[data-q="2"]'); mp.wait_for_timeout(200); f3 = fits(mp)
         ok(f"옵션 창이 한 화면에 들어옴(휴대폰 {vw}x{vh}, 고른 뒤에도)", f2[0] <= f2[1] and f3[0] <= f3[1], (f2, f3)); mp.context.close()
-    ok("옵션 카드 이름·크기·인쇄면 표기", page.locator('#pickG button[data-g="S"][data-s="2"]').inner_text().split() == ["작게", "·", "양면", "25×75mm", "앞·뒤", "모두", "인쇄"], page.locator('#pickG button[data-g="S"][data-s="2"]').inner_text())
+    nm = [page.locator(q).inner_text().split() for q in ('#pickG .pkGrp >> nth=0', '#pickG button[data-g="S"][data-s="2"]', '#pickQ button[data-q="2"]')]; ok("옵션 카드: 크기별 묶음(작게 안에 단면·양면)과 이름·내용", nm == [["작게25×75mm", "단면", "앞면만", "인쇄", "양면", "앞·뒤", "인쇄"], ["양면", "앞·뒤", "인쇄"], ["2개", "세트", "같은", "디자인", "2개"]] and page.locator("#pickG .pkGrp").count() == 3 and page.locator("#pickG .pkGrp >> nth=1").locator("button").count() == 2, nm)
     ok("닫기 단추 없음(처음)", not page.locator("#pickClose").is_visible())
     page.screenshot(path=os.path.join(out, "1_처음.png"))
     gopt(); ok("옵션 먼저 안내", "모두 골라" in msg() and vis(), msg())
