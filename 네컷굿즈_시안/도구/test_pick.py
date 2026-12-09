@@ -88,10 +88,10 @@ with sync_playwright() as pw:
     ok("옵션만 바꿔도 틀·테마는 그대로", not vis() and "2×2" in now() and thn() == "인스타", (now(), thn()))
     ok("주문 수량 3: 표시", "×3" in now() and "결제 수량 3개" in note(), now() + " / " + note())
     page.click("#qPlus"); page.wait_for_timeout(200); ok("수량 2까지", page.input_value("#qty") == "2" and not dis("#qPlus"))
-    page.click("#pvBtn"); page.wait_for_timeout(600); w = page.locator("#pvWarn").inner_text()
+    page.click("#saveBtn"); page.wait_for_timeout(600); w = page.locator("#pvWarn").inner_text()
     ok("덜 만들면 제작확정 막힘", page.locator("#pvWarn").is_visible() and dis("#pvOk") and "3개" in w and "2개" in w, w); page.click("#pvClose")
     page.click("#qPlus"); page.wait_for_timeout(200); ok("수량 3에서 더하기 잠김", page.input_value("#qty") == "3" and dis("#qPlus") and dis("#cAdd"))
-    page.click("#pvBtn"); page.wait_for_timeout(600); ok("맞추면 제작확정 풀림", not page.locator("#pvWarn").is_visible() and not dis("#pvOk")); page.click("#pvClose")
+    page.click("#saveBtn"); page.wait_for_timeout(600); ok("맞추면 제작확정 풀림", not page.locator("#pvWarn").is_visible() and not dis("#pvOk")); page.click("#pvClose")
     # 뒷면에 사진을 넣은 뒤 크게·단면으로 바꾸면 못 쓰는 틀(인스타)이 빠지고, 뒷면이 비워지고 뒷면 단추가 사라진다
     page.click('#sideSeg button[data-side="back"]'); photo(); ok("양면으로 집계", "양면 3개" in page.locator("#sum").inner_text(), page.locator("#sum").inner_text())
     page.click("#pickOpen"); chip("L", 1); gopt(); page.wait_for_timeout(400)
@@ -146,7 +146,7 @@ with sync_playwright() as pw:
     go("?size=w&ono=TEST&t=s0"); ok("크기만 실린 링크: 옵션 창이 뜨고 나머지는 고름", vis() and page.locator("#pickG button:disabled").count() == 4 and page.locator("#pickG button.on").count() == 0 and page.locator("#pickQ .pq button.on").count() == 0)
     gopt(); ok("크기만 실린 링크: 옵션 먼저 안내", vis() and "모두 골라" in msg(), msg())
     chip("W", 2); setq(1); gopt(); pk("W", "music"); photo()
-    page.click("#pvBtn"); page.wait_for_timeout(600); t = page.locator("#pvGrid h3").first.inner_text(); ok("양면: 뒷면을 따로 안 만들면 앞면과 똑같이 인쇄(경고 없음)", "뒷면 비어 있음" not in t and "양면" in t and "뒷면(앞면과 같음)" in page.locator("#pvGrid figcaption").all_inner_texts(), (t, page.locator("#pvGrid figcaption").all_inner_texts())); page.click("#pvClose")
+    page.click("#saveBtn"); page.wait_for_timeout(600); t = page.locator("#pvGrid h3").first.inner_text(); ok("양면: 뒷면을 따로 안 만들면 앞면과 똑같이 인쇄(경고 없음)", "뒷면 비어 있음" not in t and "양면" in t and "뒷면(앞면과 같음)" in page.locator("#pvGrid figcaption").all_inner_texts(), (t, page.locator("#pvGrid figcaption").all_inner_texts())); page.click("#pvClose")
 
     # 2c) 2개 세트 고정: 수량 2로 시작하고 바꿀 수 없다. 접수 내역에 결제 옵션이 적힌다
     go("?size=l&side=1&set=2&ono=TEST&t=q2"); pk("T", "s2"); page.click("#pickOpen")
@@ -154,7 +154,7 @@ with sync_playwright() as pw:
     page.screenshot(path=os.path.join(out, "3b_2개세트.png")); page.click("#pickClose")
     photo(2)
     ok("2개 세트 고정: 수량 2, 바꿀 수 없음", page.input_value("#qty") == "2" and dis("#qPlus") and dis("#qMinus") and dis("#cAdd") and "2개 세트" in now(), page.input_value("#qty") + " / " + now())
-    page.click("#pvBtn"); page.wait_for_timeout(600); page.click("#pvOk"); page.fill("#oname", "시험")
+    page.click("#saveBtn"); page.wait_for_timeout(600); page.click("#pvOk"); page.fill("#oname", "시험")
     with page.expect_download(timeout=60000) as dl: page.click("#expAll")
     zp = os.path.join(out, "exp2.zip"); dl.value.save_as(zp); z = zipfile.ZipFile(zp)
     txt = z.read([n for n in z.namelist() if n.endswith(".txt")][0], pwd=b"123123").decode("utf-8-sig"); line = [l for l in txt.splitlines() if l.startswith("결제 옵션")]
@@ -174,10 +174,10 @@ with sync_playwright() as pw:
     ok("모양 20가지 화면", len(shots) == 20)
     # 3b) 새 틀(2026-12-04): 한컷+글씨 · 테두리 한컷, 뮤직(제목·가수·가사) · 인스타(아이디·좋아요·해시태그) — 글씨 고치기, 배경색, 미리보기, 저장
     def pv_ok(name):
-        page.click("#pvBtn"); page.wait_for_timeout(700)
+        page.click("#saveBtn"); page.wait_for_timeout(700)
         ok(name + ": 제작확정 단추 살아 있음", not page.locator("#pvWarn").is_visible() and not dis("#pvOk")); page.screenshot(path=os.path.join(out, f"n_{name}_미리보기.png")); page.click("#pvClose")
     def export(name, size):
-        page.click("#pvBtn"); page.wait_for_timeout(700); page.click("#pvOk"); page.fill("#oname", "시험")
+        page.click("#saveBtn"); page.wait_for_timeout(700); page.click("#pvOk"); page.fill("#oname", "시험")
         with page.expect_download(timeout=60000) as d: page.click("#expAll")
         zp = os.path.join(out, f"n_{name}.zip"); d.value.save_as(zp); z = zipfile.ZipFile(zp); eps = [n for n in z.namelist() if n.endswith(".eps")][0]
         eb = z.read(eps, pwd=b"123123"); m = re.search(rb"/Width (\d+) /Height (\d+)", eb); esz = (int(m.group(1)), int(m.group(2))) if m else None
@@ -207,7 +207,16 @@ with sync_playwright() as pw:
     photo(); edit("12월 24일", "5월 5일 수요일"); edit("12:24", "09:30"); page.keyboard.press("Escape"); pv_ok("배경화면")
     # 3b-2) 글씨 틀(2026-12-09): 앞면은 틀 두 줄에 글씨 자리 고정, 뒷면은 글씨 방향(가로·세로)만 고른다
     go("?ono=TEST&o=KR-s-2-1&t=fold"); ok("테마: 칩 48개가 한눈에(더 보기 없음), 처음엔 '없음'", thm() == NTH and cnt("#themeMore") == 0 and thn() == "없음" and page.locator('#themeG button.on').get_attribute("data-th") == "", (thm(), thn()))
-    ok("이미지 추가하기는 키링 모양 바로 아래, 틀 위(2026-12-09 밤 대표 지시)", page.evaluate("(()=>{const y=s=>document.querySelector(s).getBoundingClientRect().top;return y('#shapeNow')<y('#addCards')&&y('#addCards')<y('#tplBox')&&y('#themeBox')<y('#pvBtn')})()"))
+    ok("이미지 추가하기는 키링 모양 바로 아래, 틀 위(2026-12-09 밤 대표 지시)", page.evaluate("(()=>{const y=s=>document.querySelector(s).getBoundingClientRect().top;return y('#shapeNow')<y('#addCards')&&y('#addCards')<y('#tplBox')&&y('#themeBox')<y('#saveBtn')})()"))
+    lf = page.evaluate("""(()=>{const e=document.querySelector('#shapeNow'),vis=x=>!!x.offsetParent;return {h2:[...document.querySelectorAll('#left h2')].map(x=>x.innerText.trim()),
+      lb:[...document.querySelectorAll('#left .lb')].filter(vis).map(x=>x.innerText.trim()), sm:[...document.querySelectorAll('#left small')].filter(vis).map(x=>x.innerText.trim()).join('|'),
+      one:e.getBoundingClientRect().height<26&&e.scrollWidth<=e.clientWidth, t:e.innerText}})()""")
+    ok("왼쪽 칸: '키링 모양'·'틀' 제목 없음(2026-12-10 대표 지시)", "키링 모양" not in lf["h2"] and "틀" not in lf["lb"], str(lf["h2"]) + str(lf["lb"]))
+    ok("왼쪽 칸: 배경색·테마 아래 안내 글 없음", "배경색을 고르세요" not in lf["sm"] and "테마를 고르면" not in lf["sm"], lf["sm"])
+    ok("왼쪽 칸: 요약(크기 · 인쇄면 · 구성 · 틀)은 한 줄", lf["one"], lf["t"])
+    sv = page.evaluate("""(()=>{const t=document.querySelector('#saveBox .saveT').getBoundingClientRect(),b=document.querySelector('#saveBtn').getBoundingClientRect();return {pv:!!document.querySelector('#pvBtn'),h2:[...document.querySelectorAll('#left h2')].map(x=>x.innerText.trim()),top:t.top,bot:b.bottom,vh:innerHeight}})()""")
+    ok("왼쪽 칸: '전체 미리보기' 단추·'미리보기' 제목 없음(2026-12-10 대표 지시)", not sv["pv"] and "미리보기" not in sv["h2"], str(sv))
+    ok("왼쪽 칸: 저장 · 시안 확정 상자가 스크롤 없이 바로 보임", sv["top"] > 0 and sv["bot"] <= sv["vh"], str(sv))
     ok("사진 넣기 전: 이미지 추가하기 단추가 첫 화면 안에 보임", page.locator("#addCards").bounding_box()["y"] < 900, page.locator("#addCards").bounding_box())
     go("?ono=TEST&o=KR-s-2-1&t=tx"); ok("글씨 추가 단추 · 인쇄 크기 안내 상자 없음", cnt("#addText") == 0 and cnt("#spec") == 0)
     names = [x.get_attribute("aria-label") for x in page.locator("#tplG .tk").all()]; ok("틀 카드에 이름 글씨 없음(그림만)", page.locator("#tplG .tk span").count() == 0 and "".join(page.locator("#tplG .tk").all_inner_texts()).strip() == "")
@@ -242,7 +251,7 @@ with sync_playwright() as pw:
     ok("뒷면: '글씨 적기'를 누르면 글씨 방향·배경색·뒷면 테마 칸이 보임", bmode() == "text" and page.locator("#tvDir").is_visible() and page.locator("#themeBox").is_visible() and thm() == 50 and thn() == "없음", (bmode(), thm(), thn()))
     page.click('#tvSeg button[data-v="0"]'); page.wait_for_timeout(400); L = lay()
     ok("뒷면 가로: 글씨 한 줄, 배경색 칸 보임", len(L) == 1 and "우리의 하루" in L[0] and "글씨 가로" in now() and page.locator("#tplBgBox").is_visible() and page.locator("#tvSeg button.on").get_attribute("data-v") == "0", (L, now()))
-    ok("뒷면: 배경색 칸의 사진 넣기 안내는 숨김", not page.locator("#tplBgHint").is_visible())
+    ok("뒷면: 배경색·테마 안내 글 없음(2026-12-10 대표 지시로 안내 글 삭제)", page.locator("#tplBgHint").count() == 0 and page.locator("#themeHint").count() == 0)
     edit("우리의 하루", "2026.12.24"); page.click('#tplBg button[data-b="#fce7f3"]'); page.wait_for_timeout(200); page.keyboard.press("Escape")
     page.screenshot(path=os.path.join(out, "t_뒷면_가로.png"), clip=bb)
     page.click('#tvSeg button[data-v="1"]'); page.wait_for_timeout(500); L = lay()
@@ -282,7 +291,7 @@ with sync_playwright() as pw:
         m.route("**/script.google.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body='{"ok":false}'))
         m.goto(U + f"?size={q}&side=1&set=1&ono=TEST&t=mm{q}{t}"); m.wait_for_timeout(900); m.tap(f'#themeG button[data-th="{t}"]' if t in UI else f'#left .tk[data-t="{t}"]'); m.wait_for_timeout(400)
         m.set_input_files("#fileCards", cuts[:1]); m.wait_for_timeout(1200); m.screenshot(path=os.path.join(out, f"n_휴대폰_{q}_{t}.png"))
-        m.tap("#pvBtn"); m.wait_for_timeout(800); good = m.locator("#pvOk").is_visible() and not m.locator("#pvOk").is_disabled() and not m.locator("#pvWarn").is_visible()
+        m.tap("#saveBtn"); m.wait_for_timeout(800); good = m.locator("#pvOk").is_visible() and not m.locator("#pvOk").is_disabled() and not m.locator("#pvWarn").is_visible()
         ok(f"휴대폰 {q}·{t}: 제작확정 직전까지", good); m.screenshot(path=os.path.join(out, f"n_휴대폰_{q}_{t}_미리보기.png")); m.context.close()
     # 3d) 꾸밈 틀(2026-12-09): 딸기우유·별빛 파티·클래식·버터 한컷·체리 체크·폴라로이드·라벤더 6컷 — 사진 넣기, 기본 글씨, 저장 EPS
     th = []
@@ -313,7 +322,7 @@ with sync_playwright() as pw:
     t = export("딸기우유_작게", (591, 1772)); ok("딸기우유: 주문내역에 글씨", "서연 ♡ 민준" in t)
     # 4) 저장까지
     go("?size=w&side=1&set=1&ono=TEST&t=exp"); pk("W", "insta"); photo()
-    page.click("#pvBtn"); page.wait_for_timeout(700); page.click("#pvOk"); page.fill("#oname", "시험")
+    page.click("#saveBtn"); page.wait_for_timeout(700); page.click("#pvOk"); page.fill("#oname", "시험")
     with page.expect_download(timeout=60000) as d: page.click("#expAll")
     zp = os.path.join(out, "exp.zip"); d.value.save_as(zp); z = zipfile.ZipFile(zp); eps = [n for n in z.namelist() if n.endswith(".eps")][0]
     eb = z.read(eps, pwd=b"123123"); m0 = re.search(rb"/Width (\d+) /Height (\d+)", eb); open(os.path.join(out, "exp_insta.eps"), "wb").write(eb)
