@@ -10,6 +10,9 @@ out = os.path.join(here, "pick"); os.makedirs(out, exist_ok=True)
 cuts = [os.path.join(here, "tpl", f"c{i}.jpg") for i in range(1, 7)]
 U = "http://localhost:8770/keyring/"
 N = {"": 1, "s4": 4, "s3": 3, "s2": 2, "g4": 4, "g6": 6, "music": 1, "insta": 1, "lock": 1, "p1": 1, "b1": 1, "dStraw": 4, "dStar": 4, "dClassic": 4, "dButter": 1, "dCheck": 4, "dPola": 1, "dNap": 6, "s4t": 4, "s4v": 4, "s2v": 2}
+N.update({f"q{i}": 4 for i in range(1, 17)})  # 인기 검색어 테마 16종(네컷+글씨에 입혀 본다)
+UI = ("b1", "dPola", "music", "insta", "lock")  # 예전에는 틀이었던 테마: 한컷에 입혀 본다
+NTH = 48  # 테마 칩 수(없음 + 화면 흉내 5 + 꾸밈 6 + 그림 20 + 검색어 16)
 N.update({"k31": 4, "k17": 4, "k2": 4, "k23": 1, "k6": 3, "k9": 4, "k28": 1, "k8": 3, "k22": 4, "k33": 6, "k10": 4, "k30": 4, "k3": 3, "k7": 2, "k5": 2, "k20": 6, "k25": 4, "k16": 3, "k24": 1, "k4": 2})  # 그림 꾸밈 틀 20종의 사진 칸 수
 errs, res = [], []
 def ok(name, cond, extra=""):
@@ -26,7 +29,8 @@ with sync_playwright() as pw:
     tg = lambda: cnt("#tplG .tk"); thm = lambda: cnt("#themeG button"); thn = lambda: page.locator("#themeNow").inner_text()  # 왼쪽 패널의 틀 카드 수 · 테마 칩 수(없음 포함) · 고른 테마 이름
     gopt = lambda: page.click("#pickGo")
     def pk(k, t):  # k(띠·넓게)는 예전 창의 구분이라 쓰지 않는다. 왼쪽 패널의 틀 카드를 누른다
-        if t[:1] == "k" or (t[:1] == "d" and t != "dPola"):  # 테마(2026-12-09 저녁부터 틀과 따로): 예전 꾸밈 틀과 같은 컷 수의 +글씨 틀을 고르고 테마 칩을 누른다
+        if t in UI: page.click('#tplG .tk[data-t=""]'); page.click(f'#themeG button[data-th="{t}"]')  # 뮤직·인스타·배경화면·폴라로이드·테두리(2026-12-09 밤부터 테마)
+        elif t and t[0] in "kdq" and t in N:  # 테마(2026-12-09 저녁부터 틀과 따로): 예전 꾸밈 틀과 같은 컷 수의 +글씨 틀을 고르고 테마 칩을 누른다
             f = {1: "p1", 2: "s2t", 3: "s3t", 4: "s4t", 6: "g6t"}[N[t]]
             if N[t] == 4 and cnt('#tplG .tk[data-t="s4t"]') == 0: f = "g4t"
             page.click(f'#tplG .tk[data-t="{f}"]'); page.click(f'#themeG button[data-th="{t}"]')
@@ -51,28 +55,28 @@ with sync_playwright() as pw:
     chip("W", 2); gopt(); ok("구성(1개·2개 세트)도 골라야 한다", "모두 골라" in msg() and vis(), msg())
     setq(1); gopt(); page.wait_for_timeout(400); ok("옵션을 고르면 바로 에디터", not vis())
     ok("결제 옵션 바꾸기: 왼쪽 맨 위, 색 단추", page.evaluate("(()=>{const b=document.querySelector('#left').firstElementChild;return b.id==='pickOpen'&&b.classList.contains('pri')})()"))
-    ok("넓게: 틀 13장(셋째 줄은 모양이 정해진 틀) + 테마 칩 27개(없음 포함)", tg() == 13 and thm() == 27 and page.locator("#themeBox").is_visible(), (tg(), thm()))
+    ok("넓게: 틀 8장(두 줄) + 테마 칩 48개(없음 포함)", tg() == 8 and thm() == NTH and page.locator("#themeBox").is_visible(), (tg(), thm()))
     ok("넓게: 띠 전용 틀은 안 보인다", cnt('#left .tk[data-t="s4"]') == 0 and cnt('#left .tk[data-t="s3t"]') == 0)
     page.screenshot(path=os.path.join(out, "1b_틀고르기_넓게.png"))
     pk("W", "music"); page.wait_for_timeout(400)
-    ok("틀을 골라도 옵션 창은 안 뜬다", not vis()); ok("모양 표시: 넓게·양면·1개·뮤직", all(x in now() for x in ("넓게", "양면", "1개", "뮤직")), now())
+    ok("틀을 골라도 옵션 창은 안 뜬다", not vis()); ok("모양 표시: 넓게·양면·1개·한컷, 테마 뮤직", all(x in now() for x in ("넓게", "양면", "1개", "한컷")) and thn() == "뮤직", (now(), thn()))
     ok("양면: 앞·뒷면 단추 보임", page.locator("#sideSeg").is_visible() and page.locator("#commonBack").is_visible())
-    ok("가로 단추 잠김(뮤직)", dis('#rotSeg button[data-o="wideL"]') and page.locator("#rotNote").is_visible())
+    ok("뮤직 테마: 가로 단추가 잠기지 않는다", not dis('#rotSeg button[data-o="wideL"]') and not page.locator("#rotNote").is_visible())
     photo(); page.screenshot(path=os.path.join(out, "2_뮤직.png"))
     ok("1개: 수량 표시", "결제 수량 1개" in note() and "지금 1개" in note(), note())
     ok("1개: 수량 더하기·키링 추가 잠김", dis("#qPlus") and dis("#cAdd") and dis("#qMinus"))
     # 다시 열기: 고른 틀·옵션 표시, 닫기 단추
-    ok("고른 틀 표시", cnt('#left .tk.on') == 1 and page.locator('#left .tk.on').get_attribute("data-t") == "music")
-    ok("모양이 정해진 틀(뮤직): 배경색 칸은 틀 아래, 테마 칸은 숨김", page.locator("#tplBgBox").is_visible() and not page.locator("#themeBox").is_visible() and page.evaluate("(()=>{const y=s=>document.querySelector(s).getBoundingClientRect().top;return y('#tplBox')<y('#tplBgBox')})()"))
+    ok("고른 틀·테마 표시", cnt('#left .tk.on') == 1 and page.locator('#left .tk.on').get_attribute("data-t") == "" and page.locator('#themeG button.on').get_attribute("data-th") == "music")
+    ok("뮤직 테마: 배경색 칸이 틀과 테마 사이에 보인다", page.locator("#tplBgBox").is_visible() and page.evaluate("(()=>{const y=s=>document.querySelector(s).getBoundingClientRect().top;return y('#tplBox')<y('#tplBgBox')&&y('#tplBgBox')<y('#themeBox')})()"))
     page.click("#pickOpen"); ok("다시 열면 고른 옵션 표시", page.locator("#pickG button.on").get_attribute("data-s") == "2" and page.locator("#pickQ .pq button.on").get_attribute("data-q") == "1")
     ok("닫기 단추 보임", page.locator("#pickClose").is_visible()); page.click("#pickClose"); pk("W", "g6"); page.wait_for_timeout(400)
-    ok("6컷으로 바뀜", "6컷" in now(), now()); ok("가로 단추 풀림", not dis('#rotSeg button[data-o="wideL"]'))
+    ok("6컷으로 바뀜(뮤직 테마는 그대로)", "6컷" in now() and thn() == "뮤직", (now(), thn())); ok("가로 단추 풀림", not dis('#rotSeg button[data-o="wideL"]'))
     page.click('#rotSeg button[data-o="wideL"]'); page.wait_for_timeout(300); ok("가로 60×40", "60×40" in now(), now())
     pk("W", "g4"); page.wait_for_timeout(300); ok("가로를 지킨다(2×2)", "60×40" in now() and "2×2" in now(), now())
-    pk("W", "insta"); page.wait_for_timeout(300); ok("세로만 되는 틀은 세로로", "40×60" in now() and "인스타" in now(), now())
+    page.click('#themeG button[data-th="insta"]'); page.wait_for_timeout(300); ok("가로에서 인스타 테마: 가로·2×2 그대로", "60×40" in now() and "2×2" in now() and thn() == "인스타", (now(), thn()))
     # 주문 수량 3으로: 수량을 3까지 올릴 수 있고, 덜 만들면 제작확정이 막힌다
     page.click("#pickOpen"); page.click('#pickQ button[data-n="1"]'); page.click('#pickQ button[data-n="1"]'); gopt(); page.wait_for_timeout(300)
-    ok("옵션만 바꿔도 틀은 그대로", not vis() and "인스타" in now(), now())
+    ok("옵션만 바꿔도 틀·테마는 그대로", not vis() and "2×2" in now() and thn() == "인스타", (now(), thn()))
     ok("주문 수량 3: 표시", "×3" in now() and "결제 수량 3개" in note(), now() + " / " + note())
     page.click("#qPlus"); page.wait_for_timeout(200); ok("수량 2까지", page.input_value("#qty") == "2" and not dis("#qPlus"))
     page.click("#pvBtn"); page.wait_for_timeout(600); w = page.locator("#pvWarn").inner_text()
@@ -83,7 +87,7 @@ with sync_playwright() as pw:
     page.click('#sideSeg button[data-side="back"]'); photo(); ok("양면으로 집계", "양면 3개" in page.locator("#sum").inner_text(), page.locator("#sum").inner_text())
     page.click("#pickOpen"); chip("L", 1); gopt(); page.wait_for_timeout(400)
     ok("크기를 바꾸면 못 쓰는 틀은 빠진다", all(x in now() for x in ("35×105", "단면", "한컷")), now())
-    ok("크게: 틀 8장(두 줄) + 테마 칩 27개, 넓게 전용은 안 보인다", tg() == 8 and thm() == 27 and cnt('#left .tk[data-t="insta"]') == 0 and cnt('#left .tk[data-t="g6"]') == 0, (tg(), thm()))
+    ok("크게: 틀 8장(두 줄) + 테마 칩 48개, 넓게 전용은 안 보인다", tg() == 8 and thm() == NTH and cnt('#left .tk[data-t="insta"]') == 0 and cnt('#left .tk[data-t="g6"]') == 0, (tg(), thm()))
     page.screenshot(path=os.path.join(out, "1c_틀고르기_크게.png"))
     pk("T", "s3"); page.wait_for_timeout(400); ok("옵션 바꿔 고르기(크게·단면·세컷)", all(x in now() for x in ("35×105", "단면", "세컷")), now())
     ok("단면: 뒷면 단추·공통 뒷면 숨김", not page.locator("#sideSeg").is_visible() and not page.locator("#commonBack").is_visible())
@@ -96,7 +100,7 @@ with sync_playwright() as pw:
     page.screenshot(path=os.path.join(out, "2b_단면.png"))
 
     # 2) 옵션이 모두 실린 링크: 옵션 창 없이 바로 에디터(틀 고르기 창), 그 크기의 틀만, 옵션은 고정
-    for q, g, mm, n, good, bad in [("l", "L", "35×105", 8, "s4", "lock"), ("w", "W", "40×60", 13, "lock", "s4"), ("s", "S", "25×75", 8, "", "g6"), ("wl", "W", "60×40", 13, "g6", "s4")]:
+    for q, g, mm, n, good, bad in [("l", "L", "35×105", 8, "s4", "g6"), ("w", "W", "40×60", 8, "g4", "s4"), ("s", "S", "25×75", 8, "", "g6"), ("wl", "W", "60×40", 8, "g6", "s4")]:
         go(f"?size={q}&side=2&set=1&ono=TEST&t=k{q}")
         ok(f"size={q}: 옵션 창 없이 바로 에디터", not vis())
         ok(f"size={q}: 그 크기 틀 {n}장만", cnt("#left .tk") == n and cnt(f'#left .tk[data-t="{bad}"]') == 0, cnt("#left .tk"))
@@ -176,7 +180,7 @@ with sync_playwright() as pw:
     page.click('#tplBg button[data-b="#fce7f3"]'); page.wait_for_timeout(200); page.keyboard.press("Escape")
     page.screenshot(path=os.path.join(out, "n_p1_편집.png"), clip=page.locator("#cv").bounding_box()); pv_ok("한컷글씨")
     t = export("한컷글씨_작게", (591, 1772)); ok("한컷+글씨: 주문내역에 글씨", "첫눈 오는 날" in t)
-    go("?size=w&side=1&set=1&ono=TEST&t=nb1"); pk("W", "b1"); page.wait_for_timeout(300); ok("테두리 한컷: 표시", "테두리 한컷" in now(), now())
+    go("?size=w&side=1&set=1&ono=TEST&t=nb1"); pk("W", "b1"); page.wait_for_timeout(300); ok("테두리 테마: 표시", now().endswith("한컷") and thn() == "테두리", (now(), thn()))
     ok("테두리 한컷: 배경색 고르기 보임", page.locator("#tplBgBox").is_visible()); photo(); page.click('#tplBg button[data-b="#1e3a5f"]'); page.wait_for_timeout(200)
     page.screenshot(path=os.path.join(out, "n_b1_편집.png"), clip=page.locator("#cv").bounding_box()); pv_ok("테두리한컷")
     page.click('#rotSeg button[data-o="wideL"]'); page.wait_for_timeout(300); ok("테두리 한컷: 가로로 돌리기", "60×40" in now(), now())
@@ -193,7 +197,7 @@ with sync_playwright() as pw:
     go("?size=w&side=1&set=1&ono=TEST&t=nlo"); pk("W", "lock"); page.wait_for_timeout(300); L = lay(); ok("배경화면: 날짜·시간 두 줄", len(L) == 2, L)
     photo(); edit("12월 24일", "5월 5일 수요일"); edit("12:24", "09:30"); page.keyboard.press("Escape"); pv_ok("배경화면")
     # 3b-2) 글씨 틀(2026-12-09): 앞면은 틀 두 줄에 글씨 자리 고정, 뒷면은 글씨 방향(가로·세로)만 고른다
-    go("?ono=TEST&o=KR-s-2-1&t=fold"); ok("테마: 칩 27개가 한눈에(더 보기 없음), 처음엔 '없음'", thm() == 27 and cnt("#themeMore") == 0 and thn() == "없음" and page.locator('#themeG button.on').get_attribute("data-th") == "", (thm(), thn()))
+    go("?ono=TEST&o=KR-s-2-1&t=fold"); ok("테마: 칩 48개가 한눈에(더 보기 없음), 처음엔 '없음'", thm() == NTH and cnt("#themeMore") == 0 and thn() == "없음" and page.locator('#themeG button.on').get_attribute("data-th") == "", (thm(), thn()))
     ok("사진 넣기 전: 이미지 추가하기 단추가 첫 화면 안에 보임", page.locator("#addCards").bounding_box()["y"] < 900, page.locator("#addCards").bounding_box())
     go("?ono=TEST&o=KR-s-2-1&t=tx"); ok("글씨 추가 단추 · 인쇄 크기 안내 상자 없음", cnt("#addText") == 0 and cnt("#spec") == 0)
     names = page.locator("#tplG .tk span").all_inner_texts()
@@ -231,13 +235,13 @@ with sync_playwright() as pw:
     page.click('#sideSeg button[data-side="front"]'); page.wait_for_timeout(300); ok("앞면으로 오면 틀·테마 칸이 다시 보임", page.locator("#tplBox").is_visible() and page.locator("#themeBox").is_visible() and not page.locator("#tvBox").is_visible() and "두컷+글씨" in now(), now())
     pv_ok("앞글씨_뒷글씨"); t = export("앞글씨_뒷글씨", (591, 1772)); ok("주문내역에 앞·뒷면 글씨", "서연 ♡ 민준" in t and "2026.12.24" in t)
     go("?ono=TEST&o=KR-w-1-1&t=tw"); names = page.locator("#tplG .tk span").all_inner_texts()
-    ok("넓게: 윗줄 한컷·두컷·네컷 2×2·6컷 / 아랫줄 +글씨 / 셋째 줄 모양이 정해진 틀", names == ["한컷", "두컷", "네컷 2×2", "6컷", "한컷+글씨", "두컷+글씨", "네컷 2×2+글씨", "6컷+글씨", "테두리 한컷", "뮤직", "인스타", "배경화면", "폴라로이드"], names)
+    ok("넓게: 윗줄 한컷·두컷·네컷 2×2·6컷 / 아랫줄 +글씨(뮤직·인스타 등은 테마로)", names == ["한컷", "두컷", "네컷 2×2", "6컷", "한컷+글씨", "두컷+글씨", "네컷 2×2+글씨", "6컷+글씨"], names)
     pk("", "g6t"); photo(6); page.keyboard.press("Escape"); page.screenshot(path=os.path.join(out, "t_6컷글씨.png"), clip=page.locator("#cv").bounding_box()); pv_ok("6컷글씨")
     # 3c) 새 틀을 휴대폰 폭에서: 고르기 → 사진 → 미리보기 → 제작확정 직전
     for q, k, t in [("s", "T", "p1"), ("w", "W", "p1"), ("w", "W", "b1"), ("w", "W", "music"), ("w", "W", "insta")]:
         m = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True).new_page(); m.on("pageerror", lambda e: errs.append("m " + str(e)))
         m.route("**/script.google.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body='{"ok":false}'))
-        m.goto(U + f"?size={q}&side=1&set=1&ono=TEST&t=mm{q}{t}"); m.wait_for_timeout(900); m.tap(f'#left .tk[data-t="{t}"]'); m.wait_for_timeout(400)
+        m.goto(U + f"?size={q}&side=1&set=1&ono=TEST&t=mm{q}{t}"); m.wait_for_timeout(900); m.tap(f'#themeG button[data-th="{t}"]' if t in UI else f'#left .tk[data-t="{t}"]'); m.wait_for_timeout(400)
         m.set_input_files("#fileCards", cuts[:1]); m.wait_for_timeout(1200); m.screenshot(path=os.path.join(out, f"n_휴대폰_{q}_{t}.png"))
         m.tap("#pvBtn"); m.wait_for_timeout(800); good = m.locator("#pvOk").is_visible() and not m.locator("#pvOk").is_disabled() and not m.locator("#pvWarn").is_visible()
         ok(f"휴대폰 {q}·{t}: 제작확정 직전까지", good); m.screenshot(path=os.path.join(out, f"n_휴대폰_{q}_{t}_미리보기.png")); m.context.close()
@@ -255,6 +259,12 @@ with sync_playwright() as pw:
             go(f"?size={q}&side=1&set=1&ono=TEST&t=e{q}{t}"); pk(k, t); page.wait_for_timeout(300); photo(N[t]); page.keyboard.press("Escape"); page.wait_for_timeout(700)
             f = os.path.join(out, f"e_{q}_{t}.png"); page.screenshot(path=f, clip=page.locator("#cv").bounding_box()); th2.append(f)
     ok("그림 꾸밈 틀 화면 29가지", len(th2) == 29)
+    th3 = []  # 3f) 인기 검색어 테마 16종(2026-12-09 밤): 네컷+글씨에 입힌 화면, 스티커 6개가 다 불러와졌는지
+    for i in range(1, 17):
+        t = f"q{i}"; go(f"?size=s&side=1&set=1&ono=TEST&t=f{t}"); pk("T", t); page.wait_for_timeout(300); photo(4); page.keyboard.press("Escape"); page.wait_for_timeout(700)
+        f = os.path.join(out, f"f_{t}.png"); page.screenshot(path=f, clip=page.locator("#cv").bounding_box()); th3.append(f)
+        if i == 1: ok("첫 화면은 테마 칩 그림 한 장(chips.webp)만 받고, 고르지 않은 테마의 스티커는 안 받는다", page.evaluate(r"(()=>{const u=performance.getEntriesByType('resource').map(e=>e.name);return u.some(x=>x.includes('tpl/chips.webp'))&&!u.some(x=>/tpl\/(k\d+|q[2-9]|q1\d)_/.test(x))})()"))
+        ok(f"검색어 테마 {t}: 스티커 6개 불러옴, 테마 글씨 들어감", page.evaluate(f"Promise.all([1,2,3,4,5,6].map(n=>fetch('tpl/{t}_'+n+'.webp').then(r=>r.ok))).then(a=>a.every(Boolean))") and any("✏" in x for x in lay()), lay())
     go("?size=w&side=1&set=1&ono=TEST&t=ek10"); pk("W", "k10"); page.wait_for_timeout(300); photo(4); page.wait_for_timeout(500); export("디데이", (945, 1417))
     go("?size=s&side=1&set=1&ono=TEST&t=ek31"); pk("T", "k31"); page.wait_for_timeout(300); photo(4); page.wait_for_timeout(500); export("귤바구니_작게", (591, 1772))
     go("?size=w&side=1&set=1&ono=TEST&t=dck"); pk("W", "dCheck"); page.wait_for_timeout(300); L = lay(); ok("체리 체크: 기본 글씨", any("GIRLS CLUB" in x for x in L), L)
@@ -274,7 +284,7 @@ with sync_playwright() as pw:
     m = mob(); m.on("pageerror", lambda e: errs.append("m " + str(e)))
     m.goto(U + "?size=w&side=2&set=2&ono=TEST&t=m"); m.wait_for_timeout(900); m.screenshot(path=os.path.join(out, "4_휴대폰_넓게.png"))
     m.tap("#tplOpenH"); m.wait_for_timeout(900); y = m.evaluate("document.querySelector('#tplBox').getBoundingClientRect().top"); ok("휴대폰: 머리줄 단추로 틀 칸으로 내려감", 0 <= y < 500, round(y)); m.screenshot(path=os.path.join(out, "4b_휴대폰_틀테마.png"))
-    m.tap('#left .tk[data-t="lock"]'); m.wait_for_timeout(1300); ok("휴대폰: 고르면 키링이 보이게 위로", m.evaluate("scrollY") < 60 and "배경화면" in m.locator("#shapeNow").inner_text(), m.evaluate("scrollY"))
+    m.tap('#themeG button[data-th="lock"]'); m.wait_for_timeout(1300); ok("휴대폰: 테마를 고르면 키링이 보이게 위로", m.evaluate("scrollY") < 60 and m.locator("#themeNow").inner_text() == "배경화면", m.evaluate("scrollY"))
     ok("휴대폰: 머리줄 '틀 · 테마 고르기' 보임", m.locator("#tplOpenH").is_visible()); m.screenshot(path=os.path.join(out, "5_휴대폰_편집.png"), full_page=True)
     m2 = mob(); m2.goto(U + "?ono=TEST&t=m2"); m2.wait_for_timeout(900); m2.tap('#pickG button[data-g="L"][data-s="2"]'); m2.tap('#pickQ button[data-q="2"]'); m2.wait_for_timeout(300); m2.screenshot(path=os.path.join(out, "6_휴대폰_옵션없음.png"))
     b.close()
